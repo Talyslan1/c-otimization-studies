@@ -417,7 +417,7 @@ t_1 = x_4 + <span class="tok-n">1</span>
       <article class="card-dark" style="padding:18px 20px">
         <span class="icon-badge">∑</span>
         <h4 style="margin-top:10px; font-size:19px">Folding + propagação</h4>
-        <p style="font-size:14.5px; margin:0">Calcula <code>3 * 4 → 12</code> em compilação.</p>
+        <p style="font-size:14.5px; margin:0"><strong>Folding:</strong> resolve expressões constantes em compilação (<code>3 * 4 → 12</code>); propagação substitui valores conhecidos.</p>
       </article>
       <article class="card-dark" style="padding:18px 20px">
         <span class="icon-badge">⌫</span>
@@ -441,8 +441,13 @@ t_1 = x_4 + <span class="tok-n">1</span>
       </article>
       <article class="card-dark" style="padding:18px 20px">
         <span class="icon-badge">⇄</span>
-        <h4 style="margin-top:10px; font-size:19px">Embutir funções</h4>
-        <p style="font-size:14.5px; margin:0"><em>Inlining</em>, chamada em cauda, LTO (entre módulos) e PGO (por perfil).</p>
+        <h4 style="margin-top:10px; font-size:19px">Inlining, cauda, LTO e PGO</h4>
+        <ul style="font-size:13.2px; line-height:1.34; margin:0; padding-left:17px; color:#c9d5ee">
+          <li style="margin-bottom:2px"><strong>Inlining:</strong> copia o corpo da função no lugar da chamada.</li>
+          <li style="margin-bottom:2px"><strong>Chamada em cauda:</strong> se é a última ação, vira salto e reusa a pilha.</li>
+          <li style="margin-bottom:2px"><strong>LTO:</strong> otimiza entre módulos na etapa de ligação.</li>
+          <li><strong>PGO:</strong> usa perfil de execução real para guiar otimizações.</li>
+        </ul>
       </article>
     </div>
     <div class="card-light reveal" style="--d:300ms; margin-top:14px; padding:14px 22px">
@@ -450,7 +455,7 @@ t_1 = x_4 + <span class="tok-n">1</span>
     </div>
     <div class="notes" hidden>
       <p><strong>Objetivo do slide (≈60 s):</strong> apresentar o cardápio de técnicas que o middle-end executa automaticamente.</p>
-<ul><li><strong>Escalares:</strong> constant folding (3*4 → 12), propagação de constantes, DCE (remove código sem uso), dead store elimination (remove escritas sobrescritas), copy propagation e CSE (evita recalcular expressões disponíveis).</li><li><strong>Strength reduction:</strong> troca divisões por constantes por multiplicação por recíproco e deslocamento; exemplo <code>x / 10</code> → <code>0xCCCCCCCD</code> + shift.</li><li><strong>Laços:</strong> LICM move invariantes para fora; otimização de indução simplifica contadores e endereços; loop unrolling replica o corpo para reduzir desvios e expor ILP, ao custo de mais código.</li><li><strong>Interprocedural:</strong> inlining embute funções pequenas; TCO transforma chamada em cauda em salto/laço (pilha O(1)); LTO otimiza entre módulos; PGO usa perfil de execução.</li></ul>
+<ul><li><strong>Escalares:</strong> constant folding resolve expressões constantes em tempo de compilação (<code>3*4 → 12</code>); propagação de constantes substitui usos por valores conhecidos; DCE remove código sem uso; dead store elimination remove escritas sobrescritas; copy propagation e CSE evitam recalcular expressões disponíveis.</li><li><strong>Strength reduction:</strong> troca divisões por constantes por multiplicação por recíproco e deslocamento; exemplo <code>x / 10</code> → <code>0xCCCCCCCD</code> + shift.</li><li><strong>Laços:</strong> LICM move invariantes para fora; otimização de indução simplifica contadores e endereços; loop unrolling replica o corpo para reduzir desvios e expor ILP, ao custo de mais código.</li><li><strong>Interprocedural:</strong> inlining copia o corpo da função chamada no local da chamada, removendo o custo da chamada e abrindo espaço para outras otimizações (ao custo de mais código); chamada em cauda (TCO) transforma a última chamada da função em salto/laço que reutiliza a pilha (pilha O(1)); LTO (Link-Time Optimization) otimiza entre módulos/arquivos na etapa de ligação; PGO (Profile-Guided Optimization) coleta o perfil de execução real e o usa para guiar as decisões de otimização.</li></ul>
 <p><strong>Mensagem-chave:</strong> nenhuma técnica pertence exclusivamente a um nível -O; o conjunto depende do compilador, versão, alvo e flags.</p>
     </div>
   </section>
