@@ -1,0 +1,12 @@
+# Credenciais locais
+secrets/
+
+# Dependências e builds
+**/node_modules/
+**/dist/
+**/.astro/
+
+# Sistema / editor
+.DS_Store
+Thumbs.db
+*.log
