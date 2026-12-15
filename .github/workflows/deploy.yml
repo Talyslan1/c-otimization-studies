@@ -28,6 +28,12 @@ jobs:
           cache: npm
           cache-dependency-path: apresentations/package-lock.json
 
+      - name: Garantir GitHub Pages habilitado
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
+        continue-on-error: true
+
       - name: Instalar dependências
         working-directory: apresentations
         run: npm ci
