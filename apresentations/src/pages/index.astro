@@ -482,28 +482,54 @@ t_1 = x_4 + <span class="tok-n">1</span>
       <span class="kicker">Técnicas · back-end e ILP</span>
       <img class="top-logo" src="./images/ifal-logo.png" alt="IFAL" />
     </div>
-    <h2 class="slide-title sm reveal">Back-end, ILP e registradores</h2>
+    <h2 class="slide-title sm reveal">ILP: escondendo a latência do laço</h2>
     <div class="two-col wide-right" style="flex:1; min-height:0">
-      <div class="stack reveal" style="--d:120ms">
-        <p style="margin:0; font-size:16.5px; line-height:1.42; color:#cfd9f0"><strong>ILP</strong> = paralelismo entre instruções · <strong>CPE</strong> = ciclos de processador por elemento.</p>
-        <div class="card-light" style="padding:18px 22px">
-          <h4 style="font-size:19px; margin-bottom:4px">Latência → vazão</h4>
-          <p style="font-size:14.5px; margin:0"><strong>Latência</strong> = espera pelo resultado; <strong>vazão</strong> = ritmo de produção. Com ILP: <strong>5,01 → 2,51 → 0,52 CPE</strong>. Exagerar (20×20) causa <em>spilling</em> (derrama para a pilha): <strong>1,58 CPE</strong>.</p>
+      <div class="stack reveal" style="--d:120ms; gap:12px">
+        <p style="margin:0; font-size:14px; line-height:1.38; color:#cfd9f0"><strong>CPE</strong> = ciclos por elemento (menor é melhor) · <strong>ILP</strong> = instruções executadas em paralelo.</p>
+        <div class="step-list">
+          <div class="step-item" style="padding:10px 14px">
+            <span class="step-num">1</span>
+            <div>
+              <h4>Dependência: o processador espera</h4>
+              <p>Cada <code>sum += a[i] * b[i]</code> depende da soma anterior. O laço fica preso na latência: <strong>~5 CPE</strong>.</p>
+            </div>
+          </div>
+          <div class="step-item" style="padding:10px 14px">
+            <span class="step-num">2</span>
+            <div>
+              <h4>ILP: criar acumuladores independentes</h4>
+              <p>Dividindo em vários acumuladores, um avança enquanto o outro espera. Com 2×2: <strong>2,51 CPE</strong>.</p>
+            </div>
+          </div>
+          <div class="step-item" style="padding:10px 14px">
+            <span class="step-num">3</span>
+            <div>
+              <h4>Vazão: esconder a latência</h4>
+              <p>Com 10×10 há trabalho paralelo suficiente para ocupar a unidade de ponto flutuante: <strong>0,52 CPE</strong> (limite ~0,50).</p>
+            </div>
+          </div>
+          <div class="step-item" style="padding:10px 14px">
+            <span class="step-num">4</span>
+            <div>
+              <h4>Excesso: faltam registradores</h4>
+              <p>Com 20×20 os valores não cabem nos registradores e vão para a pilha (<em>spilling</em>): o custo sobe para <strong>1,58 CPE</strong>.</p>
+            </div>
+          </div>
         </div>
-        <div class="card-dark" style="padding:14px 20px">
-          <p style="margin:0; font-size:14.5px">O compilador não muda a ordem das operações em ponto flutuante (arredondamento).</p>
+        <div class="card-light" style="padding:11px 18px">
+          <p style="margin:0; font-size:13.5px; line-height:1.38"><strong>Cuidado com ponto flutuante:</strong> o compilador não reordena somas sozinho (muda o arredondamento). O programador cria os acumuladores independentes.</p>
         </div>
       </div>
       <div class="media-card reveal" style="--d:220ms; justify-content:center">
         <div class="media-frame">
           <img src="./images/ilp-cpe-register-spilling.png" alt="Gráfico de CPE e register spilling em versões do benchmark combine" />
         </div>
-        <div class="media-caption">Figura 3 · Bryant e O’Hallaron (2016, cap. 5) · Intel Core i7 Haswell.</div>
+        <div class="media-caption">Leia o gráfico: quanto menor o CPE, melhor. Figura 3 · Bryant e O’Hallaron (2016, cap. 5) · Intel Core i7 Haswell.</div>
       </div>
     </div>
     <div class="notes" hidden>
-      <p><strong>Objetivo do slide (≈60 s):</strong> mostrar que, depois do middle-end, o back-end precisa lidar com registradores, latência e vazão.</p>
-<ul><li><strong>CPE:</strong> ciclos por elemento; menor é melhor. O gráfico do CS:APP usa o benchmark combine no Intel Core i7 Haswell.</li><li><strong>Limite de latência:</strong> 5,00 CPE para multiplicação de ponto flutuante; um único acumulador fica preso à cadeia de dependência.</li><li><strong>ILP:</strong> loop unroll 2×1 apenas reduz desvios e continua em 5,01 CPE; com acumuladores independentes (2×2, 10×10) o custo cai para 2,51 e 0,52 CPE, perto do limite de vazão (0,50).</li><li><strong>Register spilling:</strong> exagerar nos acumuladores (20×20) esgota os registradores arquiteturais; o compilador derrama valores na pilha e o custo sobe para 1,58 CPE.</li></ul>
+      <p><strong>Objetivo do slide (≈60 s):</strong> explicar, em uma linha de raciocínio, como o ILP esconde a latência e por que o excesso de acumuladores causa spilling.</p>
+<ul><li><strong>CPE:</strong> ciclos por elemento; menor é melhor. O gráfico do CS:APP usa o benchmark combine no Intel Core i7 Haswell.</li><li><strong>1. Dependência:</strong> 5,00 CPE para multiplicação de ponto flutuante; um único acumulador fica preso à cadeia de dependência.</li><li><strong>2. ILP:</strong> loop unroll 2×1 apenas reduz desvios e continua em 5,01 CPE; com acumuladores independentes (2×2, 10×10) o custo cai para 2,51 e 0,52 CPE, perto do limite de vazão (0,50).</li><li><strong>3. Excesso:</strong> 20×20 esgota os registradores arquiteturais; o compilador derrama valores na pilha e o custo sobe para 1,58 CPE.</li></ul>
 <p><strong>Observação importante:</strong> em ponto flutuante estrito, o compilador não pode reassociar reduções automaticamente por causa das regras de arredondamento; o programador precisa orientar a transformação.</p>
     </div>
   </section>
