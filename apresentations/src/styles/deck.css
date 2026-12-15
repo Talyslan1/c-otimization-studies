@@ -212,10 +212,9 @@ body.notes-open .viewport { bottom: calc(var(--footer-h) + var(--notes-h)); }
   width: 44px;
   padding: 0;
   border-radius: 12px;
-  background: #fff;
+  background: transparent;
   object-fit: cover;
   display: block;
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
 }
 
 .slide-title {
@@ -434,11 +433,10 @@ body.notes-open .viewport { bottom: calc(var(--footer-h) + var(--notes-h)); }
   gap: 18px;
 }
 .logo-card {
-  background: #fff;
+  background: transparent;
   border-radius: 22px;
   padding: 0;
   overflow: hidden;
-  box-shadow: 0 22px 60px rgba(0, 0, 0, 0.38);
   line-height: 0;
 }
 .logo-card img { height: 122px; width: auto; display: block; border-radius: 22px; object-fit: cover; }
