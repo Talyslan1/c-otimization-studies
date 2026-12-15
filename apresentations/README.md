@@ -1,6 +1,6 @@
 # Apresentação — Otimização em Compiladores C
 
-Deck em **Astro + HTML/CSS/JS** baseado no mini artigo da Guia 3, com visual inspirado nos decks de referência (preto, azul elétrico e cards azul-gelo) e fonte **Poppins**.
+Deck em **Astro + HTML/CSS/JS** baseado no artigo da Guia 3, com visual inspirado nos decks de referência (preto, azul elétrico e cards azul-gelo) e fonte **Poppins**.
 
 ## Rodar localmente
 

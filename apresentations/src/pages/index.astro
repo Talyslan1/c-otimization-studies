@@ -53,7 +53,7 @@ import DeckLayout from '../layouts/DeckLayout.astro';
     <div class="notes" hidden>
       <p><strong>Objetivo do slide (≈40 s):</strong> abrir o seminário, apresentar o grupo e situar a turma no tema. Cumprimente a turma e leia os nomes dos integrantes: José Humberto, Miguel Ferreira Laurentino e Talyslan Cauan Pimentel Canabarro.</p>
 <p><strong>Fala sugerida:</strong> “Nosso tema é a estrutura das otimizações de compiladores em C: como o compilador transforma um programa entre os níveis <code>-O0</code> e <code>-O3</code>. Vamos sair do código-fonte, passar pelas representações internas do compilador e chegar a experimentos reais com GCC 16.2.1.”</p>
-<ul><li><strong>Mensagem inicial:</strong> compilador não é tradutor literal — ele analisa, prova propriedades e transforma o código.</li><li><strong>Escopo:</strong> GCC como referência principal; Clang/LLVM como contraponto; Python e Rust como linguagens de contraste.</li><li><strong>Fonte:</strong> todo o conteúdo vem do mini artigo do grupo, com referências oficiais e medições próprias.</li></ul>
+<ul><li><strong>Mensagem inicial:</strong> compilador não é tradutor literal — ele analisa, prova propriedades e transforma o código.</li><li><strong>Escopo:</strong> GCC como referência principal; Clang/LLVM como contraponto; Python e Rust como linguagens de contraste.</li><li><strong>Fonte:</strong> todo o conteúdo vem do artigo do grupo, com referências oficiais e medições próprias.</li></ul>
 <p class="notes-tip">Dica de condução: diga que haverá uma demo ao vivo no final (slides 17 e 18) para prender a atenção da turma desde o início.</p>
     </div>
   </section>
@@ -887,7 +887,7 @@ movups %xmm1, (%rdi,%rax)  <span class="tok-c">; y[i..i+3]</span></pre>
     <div class="refs-layout reveal" style="--d:120ms">
       <div class="refs-panel">
         <div class="refs-head">
-          <span class="eyebrow">Referências do mini artigo</span>
+          <span class="eyebrow">Referências</span>
           <span class="small-note">ABNT · acesso em 15 dez. 2026</span>
         </div>
         <div class="refs-columns">
@@ -916,19 +916,22 @@ movups %xmm1, (%rdi,%rax)  <span class="tok-c">; y[i..i+3]</span></pre>
         </div>
       </div>
       <aside class="thanks-card">
-        <div class="logo-card">
-          <img src="./images/ifal-logo.png" alt="Instituto Federal de Alagoas" />
+        <div class="thanks-logo-wrap">
+          <div class="logo-card">
+            <img src="./images/ifal-logo.png" alt="Instituto Federal de Alagoas" />
+          </div>
+          <img class="santa-hat" src="./images/chapeu-natal.png" alt="Chapeuzinho de Natal" />
         </div>
-        <h3>Agradecimentos</h3>
-        <p>Ao <strong>IFAL — Campus Maceió</strong>, ao curso de Sistemas de Informação, ao professor <strong>Leonardo Fernandes</strong> e aos colegas pela discussão e apoio.</p>
-        <p>Trabalho baseado no mini artigo <strong>“Estrutura das Otimizações de Compiladores em C: como o compilador transforma seu programa (-O0 a -O3)”</strong>.</p>
+        <h3>Boas festas!</h3>
+        <p><strong>Obrigado pela atenção de todos!</strong> Foi um prazer compartilhar este trabalho com a turma.</p>
+        <p>Desejamos ao professor <strong>Leonardo Fernandes</strong> e a todos um excelente fim de ano, boas festas e um novo ano cheio de conquistas.</p>
         <div class="obrigado">Obrigado<span>!</span></div>
       </aside>
     </div>
     <div class="notes" hidden>
-      <p><strong>Objetivo do slide (≈30 s + perguntas):</strong> encerrar formalmente, creditar as fontes e agradecer.</p>
-<ul><li><strong>Agradecimentos:</strong> ao IFAL — Campus Maceió, ao curso de Bacharelado em Sistemas de Informação, ao professor Leonardo Fernandes e aos colegas pela discussão e apoio.</li><li><strong>Referências:</strong> todas as fontes usadas estão no mini artigo e neste slide — documentação oficial do GCC, Clang/LLVM, ISO/IEC 9899:2011, CS:APP (Bryant e O’Hallaron), Cytron et al., NVD/Red Hat, Python, Rust/Cargo e Popescu e Lopes (PLDI 2025). Os links são clicáveis.</li><li><strong>Perguntas frequentes:</strong> “por que -O3 não foi muito melhor?” → o saxpy já vetoriza em -O2 e ganha pouco com transformações extras, que aumentam código; “o caso real se aplica hoje?” → sim, por isso o kernel usa -fno-delete-null-pointer-checks e boas práticas evitam UB; “por que Rust?” → mostra que é possível ter código nativo otimizado com segurança de memória por padrão, usando unsafe só quando necessário.</li><li><strong>Demo:</strong> reforce que localmente a demo usa GCC real via API; no site estático do Pages o mesmo C roda em WebAssembly no navegador.</li></ul>
-<p class="notes-tip">Finalize com um convite: “Se quiserem ver o assembly do código de vocês, podemos abrir o Compiler Explorer ou rodar a API local da apresentação.”</p>
+      <p><strong>Objetivo do slide (≈30 s + perguntas):</strong> encerrar com um clima leve, agradecer pela atenção e desejar boas festas à turma.</p>
+      <ul><li><strong>Fechamento:</strong> “Muito obrigado pela atenção de todos! Desejamos ao professor Leonardo Fernandes e a toda a turma um excelente fim de ano, boas festas e um ótimo ano novo.”</li><li><strong>Referências:</strong> as fontes usadas no trabalho estão listadas à esquerda — documentação oficial do GCC, Clang/LLVM, ISO/IEC 9899:2011, CS:APP, Cytron et al., NVD/Red Hat, Python, Rust/Cargo e Popescu e Lopes (PLDI 2025). Os links são clicáveis se alguém quiser consultar depois.</li><li><strong>Perguntas frequentes:</strong> “por que -O3 não foi muito melhor?” → o saxpy já vetoriza em -O2 e ganha pouco com transformações extras, que aumentam código; “o caso real se aplica hoje?” → sim, por isso o kernel usa -fno-delete-null-pointer-checks e boas práticas evitam UB; “por que Rust?” → mostra que é possível ter código nativo otimizado com segurança de memória por padrão, usando unsafe só quando necessário.</li><li><strong>Demo:</strong> reforce que localmente a demo usa GCC real via API; no site estático do Pages o mesmo C roda em WebAssembly no navegador.</li></ul>
+      <p class="notes-tip">Encerramento sugerido: “Boas festas e um ótimo 2027! Obrigado!” — e fique à disposição para perguntas.</p>
     </div>
   </section>
 </DeckLayout>
