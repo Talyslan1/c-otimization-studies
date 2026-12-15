@@ -413,44 +413,60 @@ t_1 = x_4 + <span class="tok-n">1</span>
       <img class="top-logo" src="./images/ifal-logo.png" alt="IFAL" />
     </div>
     <h2 class="slide-title sm reveal">O que o compilador já otimiza</h2>
-    <div class="grid-3 reveal" style="--d:120ms; flex:1; min-height:0; align-content:start">
-      <article class="card-dark" style="padding:18px 20px">
+    <div class="grid-3 reveal" style="--d:120ms; flex:1; min-height:0; align-content:start; gap:14px 22px">
+      <article class="card-dark" style="padding:12px 18px">
         <span class="icon-badge">∑</span>
-        <h4 style="margin-top:10px; font-size:19px">Folding + propagação</h4>
-        <p style="font-size:14.5px; margin:0"><strong>Folding:</strong> resolve expressões constantes em compilação (<code>3 * 4 → 12</code>); propagação substitui valores conhecidos.</p>
+        <h4 style="margin:8px 0 4px; font-size:18px">Folding + propagação</h4>
+        <p style="font-size:13.5px; margin:0"><strong>Folding:</strong> resolve constantes em compilação (<code>3 * 4 → 12</code>); propagação substitui valores conhecidos.</p>
+        <pre class="snippet"><span class="tok-t">int</span> x = <span class="tok-n">3</span> * <span class="tok-n">4</span>;   <span class="tok-c">// x = 12</span>
+<span class="tok-t">int</span> y = x + <span class="tok-n">2</span>;   <span class="tok-c">// y = 14</span></pre>
       </article>
-      <article class="card-dark" style="padding:18px 20px">
+      <article class="card-dark" style="padding:12px 18px">
         <span class="icon-badge">⌫</span>
-        <h4 style="margin-top:10px; font-size:19px">Remover código morto</h4>
-        <p style="font-size:14.5px; margin:0">Apaga código sem uso e escritas inúteis.</p>
+        <h4 style="margin:8px 0 4px; font-size:18px">Remover código morto</h4>
+        <p style="font-size:13.5px; margin:0">Apaga código sem uso e escritas inúteis.</p>
+        <pre class="snippet"><span class="tok-t">int</span> r = a + b;
+<span class="tok-t">int</span> tmp = <span class="tok-n">42</span>;  <span class="tok-c">// nunca usado</span>
+<span class="tok-k">return</span> r;       <span class="tok-c">// tmp removido</span></pre>
       </article>
-      <article class="card-dark" style="padding:18px 20px">
+      <article class="card-dark" style="padding:12px 18px">
         <span class="icon-badge">≡</span>
-        <h4 style="margin-top:10px; font-size:19px">Reaproveitar expressões</h4>
-        <p style="font-size:14.5px; margin:0">Evita recalcular expressões e copiar valores.</p>
+        <h4 style="margin:8px 0 4px; font-size:18px">Reaproveitar expressões</h4>
+        <p style="font-size:13.5px; margin:0">Evita recalcular expressões e copiar valores.</p>
+        <pre class="snippet"><span class="tok-t">int</span> s = x + y;
+<span class="tok-t">int</span> a = s * <span class="tok-n">2</span>;   <span class="tok-c">// CSE: s</span>
+<span class="tok-t">int</span> b = s * <span class="tok-n">3</span>;   <span class="tok-c">// reaproveitado</span></pre>
       </article>
-      <article class="card-dark" style="padding:18px 20px">
+      <article class="card-dark" style="padding:12px 18px">
         <span class="icon-badge">÷</span>
-        <h4 style="margin-top:10px; font-size:19px">Reduzir força</h4>
-        <p style="font-size:14.5px; margin:0"><code>x / 10</code> → multiplicação + deslocamento.</p>
+        <h4 style="margin:8px 0 4px; font-size:18px">Reduzir força</h4>
+        <p style="font-size:13.5px; margin:0"><code>x / 10</code> → multiplicação + deslocamento.</p>
+        <pre class="snippet"><span class="tok-t">unsigned</span> q = x / <span class="tok-n">10</span>;
+<span class="tok-c">// → imul 0xCCCCCCCD + shr</span></pre>
       </article>
-      <article class="card-dark" style="padding:18px 20px">
+      <article class="card-dark" style="padding:12px 18px">
         <span class="icon-badge">↻</span>
-        <h4 style="margin-top:10px; font-size:19px">Otimizar laços</h4>
-        <p style="font-size:14.5px; margin:0">Move cálculos invariantes e simplifica contadores.</p>
+        <h4 style="margin:8px 0 4px; font-size:18px">Otimizar laços</h4>
+        <p style="font-size:13.5px; margin:0">Move cálculos invariantes e simplifica contadores.</p>
+        <pre class="snippet"><span class="tok-t">int</span> k = c * d;          <span class="tok-c">// LICM</span>
+<span class="tok-k">for</span> (<span class="tok-t">int</span> i = <span class="tok-n">0</span>; i &lt; n; i++)
+    a[i] = k + i;        <span class="tok-c">// indução</span></pre>
       </article>
-      <article class="card-dark" style="padding:18px 20px">
+      <article class="card-dark" style="padding:12px 18px">
         <span class="icon-badge">⇄</span>
-        <h4 style="margin-top:10px; font-size:19px">Inlining, cauda, LTO e PGO</h4>
-        <ul style="font-size:13.2px; line-height:1.34; margin:0; padding-left:17px; color:#c9d5ee">
-          <li style="margin-bottom:2px"><strong>Inlining:</strong> copia o corpo da função no lugar da chamada.</li>
-          <li style="margin-bottom:2px"><strong>Chamada em cauda:</strong> se é a última ação, vira salto e reusa a pilha.</li>
-          <li style="margin-bottom:2px"><strong>LTO:</strong> otimiza entre módulos na etapa de ligação.</li>
-          <li><strong>PGO:</strong> usa perfil de execução real para guiar otimizações.</li>
+        <h4 style="margin:8px 0 4px; font-size:18px">Inlining, cauda, LTO e PGO</h4>
+        <ul style="font-size:12.2px; line-height:1.28; margin:0; padding-left:16px; color:#c9d5ee">
+          <li style="margin-bottom:0"><strong>Inlining:</strong> copia o corpo da chamada.</li>
+          <li style="margin-bottom:0"><strong>Cauda:</strong> salto que reusa a pilha.</li>
+          <li style="margin-bottom:0"><strong>LTO:</strong> otimiza entre módulos.</li>
+          <li><strong>PGO:</strong> usa perfil real de execução.</li>
         </ul>
+        <pre class="snippet"><span class="tok-t">static inline int</span> <span class="tok-f">sq</span>(<span class="tok-t">int</span> x) { <span class="tok-k">return</span> x*x; }
+<span class="tok-k">return</span> g(n - <span class="tok-n">1</span>);  <span class="tok-c">// cauda → jmp</span>
+<span class="tok-c">// gcc -flto -fprofile-use</span></pre>
       </article>
     </div>
-    <div class="card-light reveal" style="--d:300ms; margin-top:14px; padding:14px 22px">
+    <div class="card-light reveal" style="--d:300ms; margin-top:8px; padding:11px 22px">
       <p style="margin:0; font-size:15.5px"><strong>Nenhuma técnica pertence exclusivamente a um nível -O.</strong> Depende do compilador, versão, alvo e <em>flags</em>.</p>
     </div>
     <div class="notes" hidden>

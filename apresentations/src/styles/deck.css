@@ -405,6 +405,19 @@ body.notes-open .viewport { bottom: calc(var(--footer-h) + var(--notes-h)); }
 }
 .code-card pre.sm { font-size: 13.5px; line-height: 1.45; padding: 14px 16px; }
 .code-card pre.xs { font-size: 12px; line-height: 1.42; padding: 12px 14px; }
+.snippet {
+  margin: 8px 0 0;
+  padding: 7px 10px;
+  background: var(--code-bg);
+  border: 1px solid rgba(143, 177, 255, 0.16);
+  border-radius: 10px;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 11px;
+  line-height: 1.36;
+  color: #d7e0f3;
+  white-space: pre;
+  overflow: hidden;
+}
 
 .tok-k { color: #c586c0; }
 .tok-t { color: #4ec9b0; }
