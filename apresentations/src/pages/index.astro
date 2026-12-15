@@ -335,7 +335,7 @@ t_1 = x_4 + <span class="tok-n">1</span>
       <span class="kicker">Caso real · segurança e otimização</span>
       <img class="top-logo" src="./images/ifal-logo.png" alt="IFAL" />
     </div>
-    <h2 class="slide-title sm reveal">Quando o UB vira vulnerabilidade</h2>
+    <h2 class="slide-title sm reveal" style="font-size:46px; line-height:1.05; margin-bottom:14px">Quando o comportamento indefinido vira vulnerabilidade</h2>
     <div class="two-col reveal" style="--d:110ms; gap:22px; flex:none; align-items:stretch">
       <div class="stack">
         <div class="card-light" style="padding:16px 22px">
@@ -351,7 +351,7 @@ t_1 = x_4 + <span class="tok-n">1</span>
           </div>
         </div>
         <div class="card-dark" style="padding:13px 20px">
-          <p style="margin:0; font-size:14px; line-height:1.42; color:#c5d2ed"><strong style="color:#fff">Conexão com a gente:</strong> é o mesmo contrato de UB deste trabalho; o compilador confia no código definido, e o Linux roda em servidores, celulares e na nossa máquina.</p>
+          <p style="margin:0; font-size:14px; line-height:1.42; color:#c5d2ed"><strong style="color:#fff">Conexão com a gente:</strong> é o mesmo contrato de comportamento indefinido deste trabalho; o compilador confia no código definido, e o Linux roda em servidores, celulares e na nossa máquina.</p>
         </div>
       </div>
       <div class="stack">
@@ -388,10 +388,20 @@ t_1 = x_4 + <span class="tok-n">1</span>
         <div class="timeline-step"><b>Hoje</b><strong>Boa prática</strong><small>verificar o ponteiro antes de desreferenciar</small></div>
       </div>
     </div>
+    <div class="code-card case-example reveal" style="--d:300ms; margin-top:10px; flex:none">
+      <div class="code-bar"><span><span class="code-dots"><i></i><i></i><i></i></span>Exemplo fácil · o mesmo raciocínio em poucas linhas</span><span>C</span></div>
+      <pre class="xs" style="padding:9px 14px; font-size:12px; line-height:1.36"><span class="tok-c">/* Exemplo didático: mesmo raciocínio, sem Linux */</span>
+<span class="tok-t">int</span> <span class="tok-f">ler_valor</span>(<span class="tok-t">int</span> *p) &#123;
+    <span class="tok-t">int</span> valor = *p;      <span class="tok-c">/* se p == NULL, já é comportamento indefinido */</span>
+    <span class="tok-k">if</span> (p == <span class="tok-n">NULL</span>)        <span class="tok-c">/* GCC -O2 assume que p != NULL */</span>
+        <span class="tok-k">return</span> <span class="tok-n">0</span>;         <span class="tok-c">/* e remove este teste */</span>
+    <span class="tok-k">return</span> valor;
+&#125;</pre>
+    </div>
     <div class="notes" hidden>
-      <p><strong>Objetivo do slide (≈80 s):</strong> concretizar o conceito de UB com um caso real de segurança no kernel Linux, mostrando data, fonte, conexão com o tema e o caminho do ocorrido.</p>
+      <p><strong>Objetivo do slide (≈80 s):</strong> concretizar o conceito de comportamento indefinido com um caso real de segurança no kernel Linux, mostrando data, fonte, conexão com o tema e o caminho do ocorrido.</p>
       <p><strong>Data e fonte:</strong> a vulnerabilidade CVE-2009-1897 foi divulgada em 20 de julho de 2009 e afetou o kernel Linux 2.6.30/2.6.30.1. As fontes são o NVD (2026) e o blog da Red Hat (2019).</p>
-      <ul><li><strong>O que aconteceu:</strong> em <code>tun_chr_poll</code>, o ponteiro <code>tun</code> era desreferenciado antes do teste <code>if (!tun)</code>. Se <code>tun</code> fosse nulo, a desreferência já seria UB; logo, em execuções válidas o teste é código morto e o GCC em <code>-O2</code> o removeu.</li><li><strong>Caminho:</strong> falha no driver TUN/TAP (2009) → otimização do GCC remove o teste → CVE-2009-1897 com página zero mapeável permitiu escalação local de privilégios (CVSS 6,9) → mitigação com <code>-fno-delete-null-pointer-checks</code> no build do kernel → hoje a boa prática é verificar o ponteiro antes de desreferenciar.</li><li><strong>Conexão com a gente:</strong> é exatamente o contrato de comportamento indefinido estudado neste trabalho; o compilador confia que o código não produz UB, e o kernel Linux está em servidores, celulares e na nossa própria máquina.</li></ul>
+      <ul><li><strong>O que aconteceu:</strong> em <code>tun_chr_poll</code>, o ponteiro <code>tun</code> era desreferenciado antes do teste <code>if (!tun)</code>. Se <code>tun</code> fosse nulo, a desreferência já seria comportamento indefinido; logo, em execuções válidas o teste é código morto e o GCC em <code>-O2</code> o removeu.</li><li><strong>Caminho:</strong> falha no driver TUN/TAP (2009) → otimização do GCC remove o teste → CVE-2009-1897 com página zero mapeável permitiu escalação local de privilégios (CVSS 6,9) → mitigação com <code>-fno-delete-null-pointer-checks</code> no build do kernel → hoje a boa prática é verificar o ponteiro antes de desreferenciar.</li><li><strong>Conexão com a gente:</strong> é exatamente o contrato de comportamento indefinido estudado neste trabalho; o compilador confia que o código não produz comportamento indefinido, e o kernel Linux está em servidores, celulares e na nossa própria máquina.</li></ul>
       <p class="notes-tip">Lição: o compilador não “quebra” o programa; ele explora um contrato violado.</p>
     </div>
   </section>
