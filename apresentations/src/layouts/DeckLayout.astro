@@ -23,7 +23,7 @@ const { title = 'Otimização em Compiladores C — Apresentação' } = Astro.pr
     <link rel="icon" type="image/png" href="./images/ifal-logo.png" />
     <title>{title}</title>
   </head>
-  <body>
+  <body class="notes-open">
     <div class="backdrop" aria-hidden="true">
       <div class="glow glow-a"></div>
       <div class="glow glow-b"></div>
@@ -69,15 +69,24 @@ const { title = 'Otimização em Compiladores C — Apresentação' } = Astro.pr
     <div class="hud" aria-label="Navegação da apresentação">
       <div class="hud-progress"><span id="progressBar"></span></div>
       <div class="hud-row">
-        <div class="hud-hint">← → ou espaço para navegar · <strong>F</strong> tela cheia · clique nos níveis da demo</div>
+        <div class="hud-hint">← → navegar · <strong>F</strong> tela cheia · <strong>N</strong> notas</div>
         <div class="dot-nav" id="dotNav" aria-label="Ir para slide"></div>
         <div class="hud-controls">
+          <button class="nav-btn" id="notesBtn" type="button" aria-label="Mostrar ou ocultar notas do apresentador" title="Notas do apresentador (N)">N</button>
           <button class="nav-btn" id="prevBtn" type="button" aria-label="Slide anterior" title="Anterior">←</button>
           <span class="slide-counter" id="slideCounter">01 / 21</span>
           <button class="nav-btn" id="nextBtn" type="button" aria-label="Próximo slide" title="Próximo">→</button>
         </div>
       </div>
     </div>
+
+    <section class="notes-drawer" id="notesDrawer" aria-label="Notas do apresentador">
+      <div class="notes-head">
+        <span>Notas do apresentador <span class="notes-title" id="notesTitle">Capa</span></span>
+        <button class="notes-close" id="notesClose" type="button">Ocultar [N]</button>
+      </div>
+      <div class="notes-body" id="notesBody"></div>
+    </section>
 
     <script>
       import '../scripts/deck.js';

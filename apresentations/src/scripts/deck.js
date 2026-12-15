@@ -9,15 +9,45 @@ const nextBtn = document.getElementById('nextBtn');
 const counter = document.getElementById('slideCounter');
 const progressBar = document.getElementById('progressBar');
 const dotNav = document.getElementById('dotNav');
+const notesDrawer = document.getElementById('notesDrawer');
+const notesBody = document.getElementById('notesBody');
+const notesTitle = document.getElementById('notesTitle');
+const notesBtn = document.getElementById('notesBtn');
+const notesClose = document.getElementById('notesClose');
 let current = -1;
+const NOTES_H = 210;
 
 /* ---------- fit the 1600×900 stage into the viewport ---------- */
 function fitStage() {
-  const scale = Math.min(window.innerWidth / 1600, window.innerHeight / 900);
+  const notesH = document.body.classList.contains('notes-open') ? NOTES_H : 0;
+  const availH = Math.max(120, window.innerHeight - notesH);
+  const scale = Math.min(window.innerWidth / 1600, availH / 900);
   document.documentElement.style.setProperty('--scale', String(scale));
 }
 window.addEventListener('resize', fitStage);
 fitStage();
+
+/* ---------- speaker notes ---------- */
+function renderNotes() {
+  const slide = slides[current];
+  if (!slide || !notesBody) return;
+  const notes = slide.querySelector('.notes');
+  notesBody.innerHTML = notes ? notes.innerHTML : '';
+  notesBody.scrollTop = 0;
+  if (notesTitle) notesTitle.textContent = slide.dataset.label || '';
+}
+
+function toggleNotes(force) {
+  const open = typeof force === 'boolean' ? force : !document.body.classList.contains('notes-open');
+  document.body.classList.toggle('notes-open', open);
+  notesDrawer?.classList.toggle('closed', !open);
+  if (notesBtn) notesBtn.classList.toggle('active', open);
+  fitStage();
+  window.setTimeout(fitStage, 320);
+}
+notesBtn?.addEventListener('click', () => toggleNotes());
+notesClose?.addEventListener('click', () => toggleNotes(false));
+if (!document.body.classList.contains('notes-open')) notesDrawer?.classList.add('closed');
 
 /* ---------- slides / navigation ---------- */
 slides.forEach((slide, i) => {
@@ -47,8 +77,12 @@ function go(index, pushHash = true) {
   prevBtn.disabled = current === 0;
   nextBtn.disabled = current === slides.length - 1;
   if (pushHash) history.replaceState(null, '', `#slide-${current + 1}`);
+  renderNotes();
   // lazy init demo as soon as a demo slide is shown
-  if (current === 16 || current === 17) setAsm(current === 16);
+  if (current === 16 || current === 17) {
+    setAsm(current === 16);
+    preflightDemo();
+  }
 }
 
 prevBtn.addEventListener('click', () => go(current - 1));
@@ -73,6 +107,9 @@ window.addEventListener('keydown', (e) => {
     e.preventDefault();
     if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
     else document.exitFullscreen?.();
+  } else if (e.key.toLowerCase() === 'n') {
+    e.preventDefault();
+    toggleNotes();
   }
 });
 
@@ -239,26 +276,133 @@ function updateBench(levels, live) {
   }
 }
 
-async function runJsFallback() {
+function medianOf(values) {
+  const v = [...values].sort((a, b) => a - b);
+  return v[Math.floor(v.length / 2)];
+}
+
+/* Real C benchmark compiled to WebAssembly (-O0..-O3) for static hosting (GitHub Pages).
+   Each module exports memory and saxpy(float *y, const float *x, float a, int n). */
+async function runWasmBenchmark() {
   const N = 1000000;
-  const x = new Float32Array(N);
-  const y = new Float32Array(N);
-  for (let i = 0; i < N; i++) { x[i] = (i % 97) * 0.01; y[i] = (i % 31) * 0.02; }
-  const saxpy = () => {
-    for (let i = 0; i < N; i++) y[i] = 1.0001 * x[i] + y[i];
-  };
-  saxpy();
-  const times = [];
-  for (let r = 0; r < 7; r++) {
-    const t0 = performance.now();
-    saxpy();
-    times.push(performance.now() - t0);
+  const REP = 9;
+  const Y_OFFSET = 8388608; // 8 MiB, aligned and disjoint from x[0..4MB)
+  const levels = [];
+  let lastY = null;
+  for (const code of ['O0', 'O1', 'O2', 'O3']) {
+    const res = await fetch(`demo/saxpy_${code}.wasm`);
+    if (!res.ok) throw new Error(`wasm HTTP ${res.status}`);
+    const bytes = await res.arrayBuffer();
+    const { instance } = await WebAssembly.instantiate(bytes, {});
+    const { memory, saxpy } = instance.exports;
+    const xv = new Float32Array(memory.buffer, 0, N);
+    const yv = new Float32Array(memory.buffer, Y_OFFSET, N);
+    const yInit = new Float32Array(N);
+    for (let i = 0; i < N; i++) {
+      xv[i] = (i % 97) * 0.01;
+      yInit[i] = (i % 31) * 0.02;
+    }
+    const a = Math.fround(1.0001);
+    yv.set(yInit);
+    saxpy(Y_OFFSET, 0, a, N); // aquecimento
+    const times = [];
+    for (let r = 0; r < REP; r++) {
+      yv.set(yInit);
+      const t0 = performance.now();
+      saxpy(Y_OFFSET, 0, a, N);
+      times.push(performance.now() - t0);
+    }
+    levels.push({
+      level: `-${code}`,
+      code,
+      medianMs: Number(medianOf(times).toFixed(3)),
+      textBytes: null,
+    });
+    if (code === 'O3') lastY = Float32Array.from(yv);
+    await new Promise((resolve) => setTimeout(resolve, 0));
   }
-  times.sort((a, b) => a - b);
-  return times[Math.floor(times.length / 2)];
+  let soma = 0;
+  if (lastY) for (let i = 0; i < N; i++) soma += lastY[i];
+  return { levels, checksum: soma.toFixed(6), engine: 'wasm' };
+}
+
+/* JS fallback if WebAssembly assets are unavailable. */
+async function runBrowserBenchmark() {
+  const N = 1000000;
+  const REP = 5;
+  const x = new Float32Array(N);
+  const yInit = new Float32Array(N);
+  const y = new Float32Array(N);
+  for (let i = 0; i < N; i++) {
+    x[i] = (i % 97) * 0.01;
+    yInit[i] = (i % 31) * 0.02;
+  }
+  const a = Math.fround(1.0001);
+  const variants = {
+    O0(yy, xx, n) {
+      const dx = new DataView(xx.buffer);
+      const dy = new DataView(yy.buffer);
+      for (let i = 0; i < n; i++) {
+        const k = i << 2;
+        dy.setFloat32(k, Math.fround(a * dx.getFloat32(k, true) + dy.getFloat32(k, true)), true);
+      }
+    },
+    O1(yy, xx, n) {
+      for (let i = 0; i < n; i++) yy[i] = a * xx[i] + yy[i];
+    },
+    O2(yy, xx, n) {
+      let i = 0;
+      for (; i + 3 < n; i += 4) {
+        yy[i] = a * xx[i] + yy[i];
+        yy[i + 1] = a * xx[i + 1] + yy[i + 1];
+        yy[i + 2] = a * xx[i + 2] + yy[i + 2];
+        yy[i + 3] = a * xx[i + 3] + yy[i + 3];
+      }
+      for (; i < n; i++) yy[i] = a * xx[i] + yy[i];
+    },
+    O3(yy, xx, n) {
+      let i = 0;
+      for (; i + 7 < n; i += 8) {
+        yy[i] = a * xx[i] + yy[i];
+        yy[i + 1] = a * xx[i + 1] + yy[i + 1];
+        yy[i + 2] = a * xx[i + 2] + yy[i + 2];
+        yy[i + 3] = a * xx[i + 3] + yy[i + 3];
+        yy[i + 4] = a * xx[i + 4] + yy[i + 4];
+        yy[i + 5] = a * xx[i + 5] + yy[i + 5];
+        yy[i + 6] = a * xx[i + 6] + yy[i + 6];
+        yy[i + 7] = a * xx[i + 7] + yy[i + 7];
+      }
+      for (; i < n; i++) yy[i] = a * xx[i] + yy[i];
+    },
+  };
+  const levels = [];
+  for (const code of ['O0', 'O1', 'O2', 'O3']) {
+    y.set(yInit);
+    variants[code](y, x, N);
+    const times = [];
+    for (let r = 0; r < REP; r++) {
+      y.set(yInit);
+      const t0 = performance.now();
+      variants[code](y, x, N);
+      times.push(performance.now() - t0);
+    }
+    levels.push({
+      level: `-${code}`,
+      code,
+      medianMs: Number(medianOf(times).toFixed(3)),
+      textBytes: null,
+    });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  }
+  let soma = 0;
+  for (let i = 0; i < N; i++) soma += y[i];
+  return { levels, checksum: soma.toFixed(6) };
 }
 
 let livePromise = null;
+let offlineMode = false;
+let preflightStarted = false;
+
 async function loadLive() {
   if (livePromise) return livePromise;
   livePromise = (async () => {
@@ -272,32 +416,73 @@ async function loadLive() {
   return livePromise;
 }
 
+function applyLiveData(data) {
+  offlineMode = false;
+  setAsm(true);
+  updateBench(data.levels, data);
+  const o0 = data.levels.find((l) => l.level === '-O0');
+  const o3 = data.levels.find((l) => l.level === '-O3');
+  const speed = o0 && o3 ? (o0.medianMs / o3.medianMs).toFixed(2).replace('.', ',') : '—';
+  setStatus(status1, 'ok', `Compilado ao vivo · ${data.gcc || 'GCC local'}`);
+  setStatus(status2, 'ok', `Executado agora com GCC · -O0 ${fmtMs(o0?.medianMs)} ms → -O3 ${fmtMs(o3?.medianMs)} ms (${speed}×)`);
+  if (compileBtn1) compileBtn1.textContent = '⚡ Compilar com GCC real';
+}
+
+async function applyBrowserBenchmark() {
+  offlineMode = true;
+  setStatus(status1, 'running', 'Preparando assembly real do GCC 16.2.1...');
+  setStatus(status2, 'running', 'Executando benchmark no navegador...');
+  let res;
+  let usedWasm = true;
+  try {
+    res = await runWasmBenchmark();
+  } catch {
+    usedWasm = false;
+    res = await runBrowserBenchmark();
+  }
+  updateBench(res.levels, null);
+  const o0 = res.levels.find((l) => l.level === '-O0');
+  const o3 = res.levels.find((l) => l.level === '-O3');
+  const speed = o0 && o3 ? (o0.medianMs / o3.medianMs).toFixed(2).replace('.', ',') : '—';
+  if (liveSpeedup) liveSpeedup.textContent = `${speed}×`;
+  if (liveMeta) liveMeta.innerHTML = `N = 1.000.000 floats<br>${usedWasm ? 'C compilado para WebAssembly' : 'modo navegador · sem servidor GCC'}`;
+  if (benchSource) benchSource.textContent = usedWasm ? 'executado no navegador · WebAssembly' : 'executado no navegador · JS';
+  const cs = document.querySelector('.bench-checksum .ok');
+  if (cs) cs.textContent = res.checksum;
+  setAsm(true);
+  setStatus(status1, 'ok', 'Assembly real do GCC 16.2.1 (referência) · compilação ao vivo disponível no servidor local.');
+  setStatus(status2, 'ok', `Executado no navegador (${usedWasm ? 'C → WebAssembly' : 'JS'}) · -O0 ${fmtMs(o0?.medianMs)} ms → -O3 ${fmtMs(o3?.medianMs)} ms (${speed}×)`);
+  if (compileBtn1) compileBtn1.textContent = '⚡ Recompilar exemplo';
+}
+
+async function preflightDemo() {
+  if (preflightStarted) return;
+  preflightStarted = true;
+  try {
+    const data = await loadLive();
+    applyLiveData(data);
+  } catch {
+    offlineMode = true;
+    if (compileBtn1) compileBtn1.textContent = '⚡ Recompilar exemplo';
+    setStatus(status1, null, 'Assembly real do GCC 16.2.1 (pré-compilado) · modo estático');
+    setStatus(status2, null, 'Pronto · benchmark será executado no navegador');
+  }
+}
+
 async function runLive() {
   if (compileBtn1) compileBtn1.disabled = true;
   if (runBtn) runBtn.disabled = true;
   setStatus(status1, 'running', 'Compilando com o GCC da máquina...');
-  setStatus(status2, 'running', 'Compilando e executando benchmark...');
+  setStatus(status2, 'running', 'Preparando benchmark...');
   try {
     const data = await loadLive();
-    // update assembly for all levels + bench
-    setAsm(true);
-    updateBench(data.levels, data);
-    const gcc = data.gcc || 'GCC local';
-    const o0 = data.levels.find((l) => l.level === '-O0');
-    const o3 = data.levels.find((l) => l.level === '-O3');
-    const speed = o0 && o3 ? (o0.medianMs / o3.medianMs).toFixed(2).replace('.', ',') : '—';
-    setStatus(status1, 'ok', `Compilado ao vivo · ${gcc}`);
-    setStatus(status2, 'ok', `Executado agora · -O0 ${fmtMs(o0?.medianMs)} ms → -O3 ${fmtMs(o3?.medianMs)} ms (${speed}×)`);
-  } catch (err) {
-    // fallback: honest browser JS execution + article reference values
+    applyLiveData(data);
+  } catch {
     try {
-      const ms = await runJsFallback();
-      setStatus(status1, 'err', 'API local indisponível — mantendo o assembly de referência do artigo.');
-      setStatus(status2, 'err', `API local indisponível — saxpy executado em JS no navegador: ${fmtMs(ms)} ms (valores das barras são do artigo).`);
-      if (benchSource) benchSource.textContent = 'referência do artigo (API offline)';
+      await applyBrowserBenchmark();
     } catch (e2) {
-      setStatus(status1, 'err', 'API local indisponível.');
-      setStatus(status2, 'err', 'Não foi possível executar a demo agora.');
+      setStatus(status1, 'err', 'Não foi possível carregar o assembly.');
+      setStatus(status2, 'err', 'Não foi possível executar o benchmark.');
     }
   } finally {
     if (compileBtn1) compileBtn1.disabled = false;

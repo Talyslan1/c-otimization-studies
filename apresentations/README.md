@@ -22,6 +22,7 @@ npm run preview
 - `←` / `→` ou `Espaço`: trocar slide
 - `Home` / `End`: primeiro / último slide
 - `F`: tela cheia
+- `N`: mostrar/ocultar as notas do apresentador (abertas por padrão na parte inferior)
 - Clique nos indicadores inferiores ou swipe no touch
 
 ## Demo ao vivo
@@ -39,7 +40,7 @@ O workflow `.github/workflows/deploy.yml` faz o build estático com `BASE_PATH=/
 https://talyslan1.github.io/c-otimization-studies/
 ```
 
-No Pages (hospedagem estática) a API local com GCC não roda; a demo mantém os valores de referência do artigo e avisa que a API está indisponível, executando o fallback em JS no navegador.
+No Pages (hospedagem estática) a API local com GCC não roda; a demo executa o mesmo C compilado para WebAssembly (`public/demo/saxpy_O0..O3.wasm`) no navegador e atualiza as barras com os tempos medidos. A compilação com GCC real fica disponível automaticamente quando a apresentação roda localmente (`npm run dev` ou `npm run preview`).
 
 ## Estrutura
 
@@ -51,4 +52,5 @@ src/
   scripts/deck.js            # navegação + demos
   styles/deck.css            # design system do deck
 public/images/               # gráficos, fórmulas e logo IFAL
+public/demo/                 # C compilado para WebAssembly (-O0..-O3) usado no Pages
 ```
