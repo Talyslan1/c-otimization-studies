@@ -65,45 +65,46 @@ import DeckLayout from '../layouts/DeckLayout.astro';
       <img class="top-logo" src="./images/ifal-logo.png" alt="IFAL" />
     </div>
     <h2 class="slide-title reveal">O que o compilador faz com o seu C?</h2>
-    <p class="lead reveal" style="--d:100ms">Compilador ≠ tradutor literal: ele analisa, transforma e gera código.</p>
+    <div class="question-banner reveal" style="--d:90ms">
+      <span class="question-tag">Pergunta central</span>
+      <p>Se o código C é o mesmo, por que o que roda na máquina muda tanto entre <strong>-O0</strong> e <strong>-O3</strong> — e por que <strong>-O3</strong> nem sempre é melhor?</p>
+    </div>
     <div class="slide-body">
-      <div class="grid-3 reveal" style="--d:180ms">
-        <article class="card-light">
-          <h3>Pergunta</h3>
+      <div class="grid-2 reveal" style="--d:170ms; flex:1; min-height:0; grid-template-columns:0.76fr 1.24fr; gap:20px">
+        <article class="card-light" style="display:flex; flex-direction:column">
+          <span class="eyebrow" style="color:#123363">Objetivo</span>
+          <h3 style="margin:8px 0 8px; font-size:29px">Entender a transformação</h3>
           <div class="rule"></div>
-          <p>Como o compilador otimiza C?<br /><strong>O que muda de -O0 a -O3?</strong></p>
+          <p style="font-size:16px; margin:0 0 10px">Explicar como o compilador representa e transforma o programa, comparar os níveis <strong>-O0 a -O3</strong> e medir os efeitos com <strong>GCC 16.2.1</strong>.</p>
+          <div class="level-row" style="margin-top:auto">
+            <span class="level-chip">Representação</span>
+            <span class="level-chip">Análise</span>
+            <span class="level-chip">Medição</span>
+          </div>
         </article>
-        <article class="card-light">
-          <h3>Objetivo</h3>
-          <div class="rule"></div>
-          <p>Explicar como o compilador representa e transforma o programa; comparar níveis <strong>-O</strong>; medir com <strong>GCC</strong>.</p>
+        <article class="route-card card-dark">
+          <div class="route-head">
+            <span class="icon-badge">⌁</span>
+            <div>
+              <span class="eyebrow">Rota da apresentação</span>
+              <h3 style="font-size:25px; margin:2px 0 0">Do código à comparação entre linguagens</h3>
+            </div>
+          </div>
+          <ol class="route-steps">
+            <li><span>01</span><div><strong>Fundamentos</strong><small>Como o C vira IR, CFG e SSA</small></div></li>
+            <li><span>02</span><div><strong>Níveis -O</strong><small>O que muda de -O0 a -O3 no GCC e no Clang</small></div></li>
+            <li><span>03</span><div><strong>Experimentos</strong><small>GCC 16.2.1 mede assembly, tamanho e tempo</small></div></li>
+            <li><span>04</span><div><strong>Resultados</strong><small>Efeitos práticos, custos e Lei de Amdahl</small></div></li>
+            <li><span>05</span><div><strong>Python e Rust</strong><small>Contraste com linguagens interpretada e compilada</small></div></li>
+          </ol>
         </article>
-        <article class="card-dark">
-          <span class="icon-badge">⌁</span>
-          <h3 style="margin-top:14px">Rota</h3>
-          <p style="margin:0; font-size:16px; color:#b7c6e4">Fundamentos → níveis → experimentos → resultados → Python e Rust.</p>
-        </article>
-      </div>
-      <div class="stat-row reveal" style="--d:280ms; margin-top:20px">
-        <div class="stat-card">
-          <div class="stat-value blue">5,2×</div>
-          <div class="stat-label">mais rápido no <em>saxpy</em> (-O0 → -O3)</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-value">3,248 → 0,624</div>
-          <div class="stat-label">milissegundos no tempo mediano</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-value">2.158 → 2.571</div>
-          <div class="stat-label">bytes de texto: mais velocidade, mais código</div>
-        </div>
       </div>
     </div>
     <div class="notes" hidden>
-      <p><strong>Objetivo do slide (≈50 s):</strong> apresentar o problema de pesquisa, o objetivo e os números que resumem o trabalho.</p>
-<p><strong>Fala sugerida:</strong> “A pergunta central é: como um compilador C moderno estrutura e executa otimizações, e qual é a diferença real entre <code>-O0</code>, <code>-O1</code>, <code>-O2</code> e <code>-O3</code>? Para responder, estudamos as IRs, o CFG, a forma SSA, as técnicas de otimização e fizemos experimentos reproduzíveis.”</p>
-<ul><li><strong>Objetivo geral:</strong> explicar o pipeline, comparar os níveis no GCC com contraponto no Clang/LLVM e demonstrar os efeitos com medições.</li><li><strong>Números-âncora:</strong> no benchmark <em>saxpy</em> (1 milhão de floats), o tempo mediano caiu de <strong>3,248 ms</strong> em -O0 para <strong>0,624 ms</strong> em -O3 (~5,2×), enquanto o texto do executável subiu de 2.158 para 2.571 bytes.</li><li><strong>Rota:</strong> fundamentos → níveis → metodologia → resultados → contraste com Python e Rust.</li></ul>
-<p class="notes-tip">Dica: não explique ainda o benchmark; apenas antecipe que os números voltam no final, quando a turma já souber o que são flags, IR e vetorização.</p>
+      <p><strong>Objetivo do slide (≈45 s):</strong> abrir com a pergunta que guia todo o trabalho e deixar claro o caminho da apresentação.</p>
+      <p><strong>Fala sugerida:</strong> “Se o código C é o mesmo, por que o binário gerado muda tanto entre <code>-O0</code> e <code>-O3</code>? E por que o nível mais agressivo nem sempre é o melhor? Esta apresentação explica o que o compilador faz por dentro e mostra experimentos reais com GCC 16.2.1.”</p>
+      <ul><li><strong>Objetivo:</strong> entender representação interna, análise e otimização; comparar os níveis <code>-O0</code> a <code>-O3</code>; medir com GCC 16.2.1.</li><li><strong>Rota:</strong> 01 Fundamentos (IR, CFG, SSA) → 02 níveis -O (GCC e Clang) → 03 experimentos (assembly, tamanho, tempo) → 04 resultados (trade-offs e Lei de Amdahl) → 05 contraste com Python e Rust.</li></ul>
+      <p class="notes-tip">Dica de condução: não antecipe os números ainda; eles aparecem no slide 19, depois que a turma já entendeu como o compilador trabalha.</p>
     </div>
   </section>
 
@@ -148,13 +149,18 @@ import DeckLayout from '../layouts/DeckLayout.astro';
       <img class="top-logo" src="./images/ifal-logo.png" alt="IFAL" />
     </div>
     <h2 class="slide-title sm reveal">Três IRs no GCC, uma IR SSA no LLVM</h2>
-    <p class="lead reveal" style="--d:90ms; margin-bottom:16px">A <strong>IR</strong> (representação intermediária) expõe controle, dados, tipos e dependências sem depender da CPU.</p>
+    <p class="lead reveal" style="--d:90ms; margin-bottom:14px">A <strong>IR</strong> (representação intermediária) expõe controle, dados, tipos e dependências sem depender da CPU.</p>
     <div class="grid-2" style="flex:1; min-height:0">
       <article class="card-light reveal" style="--d:160ms; display:flex; flex-direction:column">
-        <span class="eyebrow" style="color:#123363">GCC · GNU Compiler Collection</span>
-        <h3 style="margin-top:8px">GENERIC → GIMPLE → RTL</h3>
+        <div class="compiler-head">
+          <div>
+            <span class="eyebrow" style="color:#123363">GCC · GNU Compiler Collection</span>
+            <h3 style="margin:4px 0 0">GENERIC → GIMPLE → RTL</h3>
+          </div>
+          <img class="compiler-logo" src="./images/gcc-logo.png" alt="Logo do GCC" />
+        </div>
         <div class="rule"></div>
-        <ul style="font-size:17px; line-height:1.45; margin:0; padding-left:20px">
+        <ul style="font-size:16px; line-height:1.4; margin:0; padding-left:20px">
           <li><strong>GIMPLE:</strong> representação de 3 endereços (cada operação usa até 3 operandos).</li>
           <li><strong>Tree SSA:</strong> SSA = uma definição por variável; análises sobre GIMPLE.</li>
           <li><strong>RTL:</strong> IR de baixo nível (mais perto da máquina).</li>
@@ -167,10 +173,15 @@ import DeckLayout from '../layouts/DeckLayout.astro';
         </div>
       </article>
       <article class="card-dark reveal" style="--d:240ms; display:flex; flex-direction:column">
-        <span class="eyebrow">Clang / LLVM</span>
-        <h3 style="margin-top:8px">AST (árvore sintática) → LLVM IR (SSA)</h3>
-        <div class="rule" style="height:1px; background:rgba(150,185,255,.18); margin:14px 0 16px"></div>
-        <ul style="font-size:17px; line-height:1.45; margin:0; padding-left:20px">
+        <div class="compiler-head">
+          <div>
+            <span class="eyebrow">Clang / LLVM</span>
+            <h3 style="margin:4px 0 0">AST (árvore sintática) → LLVM IR (SSA)</h3>
+          </div>
+          <img class="compiler-logo" src="./images/llvm-logo.png" alt="Logo do LLVM" />
+        </div>
+        <div class="rule" style="height:1px; background:rgba(150,185,255,.18); margin:12px 0 14px"></div>
+        <ul style="font-size:16px; line-height:1.4; margin:0; padding-left:20px">
           <li><strong>LLVM IR:</strong> representação tipada, de baixo nível e em SSA (uma definição por variável).</li>
           <li><strong>ClangIR (CIR):</strong> camada experimental sobre MLIR (IR multinível).</li>
           <li><strong>New Pass Manager:</strong> organiza passes (etapas de otimização) em módulo, grafo de chamadas, função e laço.</li>
@@ -183,9 +194,9 @@ import DeckLayout from '../layouts/DeckLayout.astro';
       </article>
     </div>
     <div class="notes" hidden>
-      <p><strong>Objetivo do slide (≈60 s):</strong> explicar por que existem representações intermediárias e comparar GCC e Clang/LLVM.</p>
-<ul><li><strong>Por que IR:</strong> a sintaxe de C esconde detalhes; a IR expõe fluxo de controle, operações, tipos e dependências, permitindo análises globais e portabilidade entre CPUs.</li><li><strong>GCC:</strong> GENERIC → GIMPLE → RTL. GIMPLE é uma representação de três endereços: expressões viram tuplas de até três operandos, exceto chamadas de função. Tree SSA roda análises e otimizações sobre GIMPLE; RTL é a IR de baixo nível do back-end.</li><li><strong>Clang/LLVM:</strong> AST → LLVM IR (tipada e em SSA) + New Pass Manager (Module → CGSCC → Function → Loop), com análises em cache e PreservedAnalyses. O Clang também experimenta o ClangIR (CIR) baseado em MLIR.</li></ul>
-<p><strong>Fala sugerida:</strong> “GIMPLE e LLVM IR são o ‘terreno de trabalho’ onde o compilador prova que uma transformação é segura antes de gerar código.”</p>
+      <p><strong>Objetivo do slide (≈60 s):</strong> explicar por que existem IRs e comparar as representações do GCC e do Clang/LLVM.</p>
+      <ul><li><strong>Por que IR:</strong> a sintaxe de C esconde detalhes; a IR expõe controle, operações, tipos e dependências, permitindo análises globais e portabilidade entre CPUs.</li><li><strong>GCC:</strong> o front-end gera GENERIC; a gimplificação rebaixa para GIMPLE, uma representação de três endereços (cada operação usa até três operandos, exceto chamadas); Tree SSA analisa e otimiza GIMPLE; RTL é a IR de baixo nível do back-end.</li><li><strong>Clang/LLVM:</strong> AST é a árvore sintática; LLVM IR é tipada, de baixo nível e nativa em SSA (uma definição por variável); CIR/MLIR é uma camada experimental; o New Pass Manager organiza passes em módulo, grafo de chamadas, função e laço.</li></ul>
+      <p class="notes-tip">As imagens dos cards são as logos oficiais do GCC e do LLVM. O GCC nasceu como compilador do projeto GNU; o LLVM é a infraestrutura usada pelo Clang.</p>
     </div>
   </section>
 
@@ -325,19 +336,22 @@ t_1 = x_4 + <span class="tok-n">1</span>
       <img class="top-logo" src="./images/ifal-logo.png" alt="IFAL" />
     </div>
     <h2 class="slide-title sm reveal">Quando o UB vira vulnerabilidade</h2>
-    <div class="two-col reveal" style="--d:120ms; flex:1; min-height:0; gap:28px">
+    <div class="two-col reveal" style="--d:110ms; gap:22px; flex:none; align-items:stretch">
       <div class="stack">
-        <div class="card-light" style="padding:18px 24px">
-          <span class="eyebrow" style="color:#123363">2009 · Linux 2.6.30 / 2.6.30.1</span>
-          <h3 style="margin:6px 0 4px; font-size:27px">Driver TUN/TAP (rede virtual)</h3>
-          <p style="margin:0; font-size:15px"><code>tun</code> é desreferenciado (acesso ao valor apontado) antes do teste <code>if (!tun)</code>; o GCC em <code>-O2</code> remove o teste como código morto (nunca executado).</p>
-        </div>
-        <div class="stat-row" style="grid-template-columns:1fr 1fr">
-          <div class="stat-card"><div class="stat-value" style="font-size:24px">CVE-2009-1897</div><div class="stat-label">identificador público da falha</div></div>
-          <div class="stat-card"><div class="stat-value" style="font-size:30px">CVSS 6,9</div><div class="stat-label">nota de severidade (0–10) · escalação local</div></div>
-        </div>
         <div class="card-light" style="padding:16px 22px">
-          <p style="margin:0; font-size:15.5px"><strong>Lição:</strong> verificar o ponteiro <strong>antes</strong> da desreferência — ou compilar com <code>-fno-delete-null-pointer-checks</code>.</p>
+          <div class="case-meta">
+            <span class="eyebrow" style="color:#123363">20 jul. 2009 · Linux 2.6.30 / 2.6.30.1</span>
+            <span class="case-source">Fonte: NVD (2026) · Red Hat (2019)</span>
+          </div>
+          <h3 style="margin:6px 0 4px; font-size:25px">Driver TUN/TAP (rede virtual)</h3>
+          <p style="margin:0; font-size:14.5px"><code>tun</code> é desreferenciado (acesso ao valor apontado) antes do teste <code>if (!tun)</code>; o GCC em <code>-O2</code> remove o teste como código morto (nunca executado).</p>
+          <div class="case-stats">
+            <span>CVE-2009-1897 · falha pública no kernel</span>
+            <span>CVSS 6,9 · escalação local</span>
+          </div>
+        </div>
+        <div class="card-dark" style="padding:13px 20px">
+          <p style="margin:0; font-size:14px; line-height:1.42; color:#c5d2ed"><strong style="color:#fff">Conexão com a gente:</strong> é o mesmo contrato de UB deste trabalho; o compilador confia no código definido, e o Linux roda em servidores, celulares e na nossa máquina.</p>
         </div>
       </div>
       <div class="stack">
@@ -352,16 +366,33 @@ t_1 = x_4 + <span class="tok-n">1</span>
     <span class="tok-k">return</span> <span class="tok-n">0</span>;
 &#125;</pre>
         </div>
-        <div class="card-dark" style="padding:12px 18px">
-          <p style="margin:0; font-size:13.5px; color:#bfcbe7">Fontes: NVD (2026) e Red Hat (2019). Código simplificado de <code>drivers/net/tun.c</code>.</p>
+        <div class="card-light" style="padding:12px 20px">
+          <p style="margin:0; font-size:14px"><strong>Lição:</strong> verificar o ponteiro <strong>antes</strong> da desreferência — ou compilar com <code>-fno-delete-null-pointer-checks</code>.</p>
         </div>
       </div>
     </div>
+    <div class="case-timeline reveal" style="--d:230ms">
+      <div class="case-timeline-top">
+        <span class="eyebrow">Caminho do ocorrido</span>
+        <span class="lesson">Lição: o compilador explora o contrato, não “quebra” o programa.</span>
+      </div>
+      <div class="timeline-track">
+        <div class="timeline-step"><b>2009</b><strong>Falha no TUN/TAP</strong><small>desreferência antes do teste de nulo</small></div>
+        <div class="timeline-arrow">→</div>
+        <div class="timeline-step"><b>-O2</b><strong>GCC otimiza</strong><small>remove <code>if (!tun)</code> como código morto</small></div>
+        <div class="timeline-arrow">→</div>
+        <div class="timeline-step"><b>CVE-2009-1897</b><strong>Vulnerabilidade</strong><small>página zero mapeável → escalação local</small></div>
+        <div class="timeline-arrow">→</div>
+        <div class="timeline-step"><b>Mitigação</b><strong>Kernel muda o build</strong><small><code>-fno-delete-null-pointer-checks</code></small></div>
+        <div class="timeline-arrow">→</div>
+        <div class="timeline-step"><b>Hoje</b><strong>Boa prática</strong><small>verificar o ponteiro antes de desreferenciar</small></div>
+      </div>
+    </div>
     <div class="notes" hidden>
-      <p><strong>Objetivo do slide (≈80 s):</strong> concretizar tudo o que foi dito sobre UB com um caso real de segurança no kernel Linux.</p>
-<p><strong>Fala sugerida:</strong> “Em 2009, o driver TUN/TAP do kernel Linux 2.6.30/2.6.30.1 tinha em <code>tun_chr_poll</code> a linha <code>struct sock *sk = tun-&gt;sk;</code> antes do teste <code>if (!tun)</code>.”</p>
-<ul><li><strong>Raciocínio do compilador:</strong> se <code>tun</code> fosse nulo, a desreferência já seria UB. Em qualquer execução válida, portanto, <code>tun</code> não é nulo; o teste posterior é código morto e o GCC em <code>-O2</code> o remove.</li><li><strong>Impacto:</strong> com a página zero mapeável, a falha permitiu escalação local de privilégios (CVE-2009-1897, CVSS 2.0 6,9). O kernel passou a usar <code>-fno-delete-null-pointer-checks</code> para impedir essa otimização.</li><li><strong>Lição:</strong> o compilador não “quebra” o programa; ele explora um contrato violado. A verificação de ponteiro precisa ocorrer antes da desreferência.</li></ul>
-<p class="notes-tip">Se perguntarem por que o teste não é mantido “por segurança”: o padrão C dá liberdade ao otimizador diante de UB; cabe ao programador não produzir UB. Fontes: NVD (2026) e Red Hat (2019).</p>
+      <p><strong>Objetivo do slide (≈80 s):</strong> concretizar o conceito de UB com um caso real de segurança no kernel Linux, mostrando data, fonte, conexão com o tema e o caminho do ocorrido.</p>
+      <p><strong>Data e fonte:</strong> a vulnerabilidade CVE-2009-1897 foi divulgada em 20 de julho de 2009 e afetou o kernel Linux 2.6.30/2.6.30.1. As fontes são o NVD (2026) e o blog da Red Hat (2019).</p>
+      <ul><li><strong>O que aconteceu:</strong> em <code>tun_chr_poll</code>, o ponteiro <code>tun</code> era desreferenciado antes do teste <code>if (!tun)</code>. Se <code>tun</code> fosse nulo, a desreferência já seria UB; logo, em execuções válidas o teste é código morto e o GCC em <code>-O2</code> o removeu.</li><li><strong>Caminho:</strong> falha no driver TUN/TAP (2009) → otimização do GCC remove o teste → CVE-2009-1897 com página zero mapeável permitiu escalação local de privilégios (CVSS 6,9) → mitigação com <code>-fno-delete-null-pointer-checks</code> no build do kernel → hoje a boa prática é verificar o ponteiro antes de desreferenciar.</li><li><strong>Conexão com a gente:</strong> é exatamente o contrato de comportamento indefinido estudado neste trabalho; o compilador confia que o código não produz UB, e o kernel Linux está em servidores, celulares e na nossa própria máquina.</li></ul>
+      <p class="notes-tip">Lição: o compilador não “quebra” o programa; ele explora um contrato violado.</p>
     </div>
   </section>
 
@@ -521,32 +552,52 @@ t_1 = x_4 + <span class="tok-n">1</span>
       <img class="top-logo" src="./images/ifal-logo.png" alt="IFAL" />
     </div>
     <h2 class="slide-title sm reveal">Mesma ideia, decisões diferentes</h2>
-    <div class="grid-2 reveal" style="--d:130ms; gap:22px">
-      <article class="card-light" style="padding:20px 26px">
-        <h4 style="font-size:23px">GCC</h4>
-        <ul style="font-size:16px; line-height:1.45; margin:0; padding-left:20px">
+    <div class="grid-2 reveal" style="--d:120ms; gap:20px">
+      <article class="card-light" style="padding:16px 22px">
+        <div class="compiler-head">
+          <div>
+            <h4 style="font-size:23px; margin:0">GCC</h4>
+            <span class="eyebrow" style="color:#123363">GNU Compiler Collection</span>
+          </div>
+          <img class="compiler-logo" src="./images/gcc-logo.png" alt="Logo do GCC" />
+        </div>
+        <ul style="font-size:15.5px; line-height:1.42; margin:0; padding-left:20px">
           <li>GENERIC → GIMPLE → Tree SSA → RTL</li>
           <li>-O2: quase todas as otimizações sem troca espaço-velocidade</li>
           <li>-O3: laços agressivos · -Os/-Oz: tamanho</li>
         </ul>
       </article>
-      <article class="card-dark" style="padding:20px 26px">
-        <h4 style="font-size:23px">Clang / LLVM</h4>
-        <ul style="font-size:16px; line-height:1.45; margin:0; padding-left:20px">
-          <li>AST → LLVM IR → New Pass Manager</li>
+      <article class="card-dark" style="padding:16px 22px">
+        <div class="compiler-head">
+          <div>
+            <h4 style="font-size:23px; margin:0">Clang / LLVM</h4>
+            <span class="eyebrow">AST → LLVM IR → New Pass Manager</span>
+          </div>
+          <img class="compiler-logo" src="./images/llvm-logo.png" alt="Logo do LLVM" />
+        </div>
+        <ul style="font-size:15.5px; line-height:1.42; margin:0; padding-left:20px">
           <li>-O1 entre -O0 e -O2 · -O3 mais lento/maior</li>
           <li>-Ofast (relaxa o padrão) obsoleto desde Clang 19</li>
+          <li>LTO (ligação) e PGO (perfil) entre módulos</li>
         </ul>
       </article>
     </div>
-    <div class="card-light reveal" style="--d:240ms; margin-top:18px; padding:16px 24px; display:flex; align-items:center; gap:18px">
-      <span style="font-size:30px; font-weight:800; letter-spacing:-.04em">!</span>
-      <p style="margin:0; font-size:16.5px"><strong>-O3 não é automaticamente melhor que -O2.</strong> <strong>-march=native</strong> usa recursos da CPU local (ex.: vetores AVX2); <strong>-mtune=native</strong> só ajusta a ordem das instruções mantendo compatibilidade.</p>
+    <div class="grid-2 reveal" style="--d:210ms; gap:16px; margin-top:14px">
+      <div class="card-dark" style="padding:13px 19px">
+        <p style="margin:0; font-size:14px; line-height:1.42; color:#c9d5ee"><strong style="color:#fff"><code>-march=native</code></strong> — usa todas as instruções que a <strong>sua CPU</strong> suporta (ex.: vetores AVX2). Mais rápido, mas pode não rodar em CPU antiga.</p>
+      </div>
+      <div class="card-dark" style="padding:13px 19px">
+        <p style="margin:0; font-size:14px; line-height:1.42; color:#c9d5ee"><strong style="color:#fff"><code>-mtune=native</code></strong> — só ajusta a ordem/ritmo das instruções para a sua CPU, mantendo compatibilidade com outros x86-64.</p>
+      </div>
+    </div>
+    <div class="card-light reveal" style="--d:280ms; margin-top:12px; padding:12px 20px; display:flex; align-items:center; gap:14px">
+      <span style="font-size:26px; font-weight:800; letter-spacing:-.04em">!</span>
+      <p style="margin:0; font-size:15.5px"><strong>-O3 não é automaticamente melhor que -O2</strong>: o resultado depende da carga e deve ser medido.</p>
     </div>
     <div class="notes" hidden>
-      <p><strong>Objetivo do slide (≈50 s):</strong> deixar claro que GCC e Clang/LLVM têm a mesma arquitetura conceitual, mas decisões internas diferentes.</p>
-<ul><li><strong>GCC:</strong> GENERIC → GIMPLE → Tree SSA → RTL. As flags -O controlam um conjunto próprio de passes; -O2 não troca espaço por velocidade e -O3 adiciona laços agressivos.</li><li><strong>Clang/LLVM:</strong> AST → LLVM IR → New Pass Manager. O guia do Clang descreve -O1 como intermediário entre -O0 e -O2, -O2 como nível moderado e -O3 como -O2 mais otimizações que demoram mais ou geram código maior; -Ofast está obsoleto desde o Clang 19.</li><li><strong>Alvo:</strong> -march=native libera extensões da CPU local (AVX2, AVX-512, FMA) e pode gerar binário incompatível com máquinas antigas; -mtune=native apenas ajusta escalonamento preservando compatibilidade.</li></ul>
-<p><strong>No nosso trabalho:</strong> usamos GCC 16.2.1 nos experimentos e apenas a documentação do Clang como contraponto, porque o Clang não estava instalado na máquina. Sempre que possível, a turma deve repetir os testes com os dois compiladores para ver o assembly divergir.</p>
+      <p><strong>Objetivo do slide (≈55 s):</strong> mostrar que GCC e Clang/LLVM compartilham a arquitetura conceitual, mas têm decisões internas diferentes, e explicar as flags de alvo.</p>
+      <ul><li><strong>GCC:</strong> GENERIC → GIMPLE → Tree SSA → RTL. -O2 não troca espaço por velocidade; -O3 adiciona transformações agressivas em laços; -Os/-Oz priorizam tamanho.</li><li><strong>Clang/LLVM:</strong> AST → LLVM IR → New Pass Manager. O guia descreve -O1 como intermediário entre -O0 e -O2, -O2 como moderado e -O3 como -O2 mais otimizações que demoram mais ou geram código maior; -Ofast está obsoleto desde o Clang 19; LTO otimiza na ligação e PGO usa perfil de execução.</li><li><strong>-march=native:</strong> o compilador pode emitir todas as instruções que o processador local suporta (por exemplo, vetores AVX2). O binário fica mais rápido nessa máquina, mas pode falhar em CPU mais antiga.</li><li><strong>-mtune=native:</strong> mantém o conjunto básico de instruções compatível e apenas ajusta ordem e escolha de instruções para o modelo local; o binário continua rodando em outros x86-64.</li></ul>
+      <p><strong>No trabalho:</strong> usamos GCC 16.2.1 nos experimentos e a documentação do Clang como contraponto, pois o Clang não estava instalado na máquina.</p>
     </div>
   </section>
 
@@ -884,36 +935,41 @@ movups %xmm1, (%rdi,%rax)  <span class="tok-c">; grava 4</span></pre>
       <span class="kicker">Encerramento</span>
       <img class="top-logo" src="./images/ifal-logo.png" alt="IFAL" />
     </div>
-    <h2 class="slide-title sm reveal" style="margin-bottom:10px">Referências &amp; Agradecimentos</h2>
+    <h2 class="slide-title sm reveal" style="margin-bottom:10px">Referências &amp; Boas Festas</h2>
     <div class="refs-layout reveal" style="--d:120ms">
       <div class="refs-panel">
         <div class="refs-head">
-          <span class="eyebrow">Referências</span>
-          <span class="small-note">ABNT (norma de citação) · acesso em 15 dez. 2026</span>
+          <span class="eyebrow">Principais fontes consultadas</span>
+          <span class="small-note">ABNT · acesso em 15 dez. 2026</span>
         </div>
         <div class="refs-columns">
-          <p class="ref-item">BRYANT, R. E.; O’HALLARON, D. R. <strong>Computer Systems: A Programmer’s Perspective</strong>. 3. ed. Boston: Pearson, 2016. <a href="https://csapp.cs.cmu.edu/3e/home.html" target="_blank" rel="noopener">csapp.cs.cmu.edu/3e/home.html</a></p>
-          <p class="ref-item">CARGO. <strong>The Cargo Book: Profiles</strong>. Rust Project, 2026. <a href="https://doc.rust-lang.org/cargo/reference/profiles.html" target="_blank" rel="noopener">doc.rust-lang.org/cargo/reference/profiles.html</a></p>
-          <p class="ref-item">CLANG. <strong>Clang command line reference</strong>: code generation options. LLVM Project, 2026a. <a href="https://clang.llvm.org/docs/CommandGuide/clang.html" target="_blank" rel="noopener">clang.llvm.org/docs/CommandGuide/clang.html</a></p>
-          <p class="ref-item">CLANG. <strong>ClangIR (CIR) documentation</strong>. LLVM Project, 2026b. <a href="https://clang.llvm.org/docs/CIR/index.html" target="_blank" rel="noopener">clang.llvm.org/docs/CIR/index.html</a></p>
-          <p class="ref-item">CYTRON, R. <em>et al.</em> Efficiently computing static single assignment form and the control dependence graph. <strong>ACM Transactions on Programming Languages and Systems</strong>, v. 13, n. 4, p. 451–490, 1991. DOI: <a href="https://doi.org/10.1145/115372.115320" target="_blank" rel="noopener">10.1145/115372.115320</a></p>
-          <p class="ref-item">GCC. <strong>Optimize options</strong>: using the GNU Compiler Collection (GCC 16.2.0). Free Software Foundation, 2026a. <a href="https://gcc.gnu.org/onlinedocs/gcc-16.2.0/gcc/Optimize-Options.html" target="_blank" rel="noopener">gcc.gnu.org/onlinedocs/gcc-16.2.0/gcc/Optimize-Options.html</a></p>
-          <p class="ref-item">GCC. <strong>GIMPLE</strong>: GCC Internals. Free Software Foundation, 2026b. <a href="https://gcc.gnu.org/onlinedocs/gccint/GIMPLE.html" target="_blank" rel="noopener">gcc.gnu.org/onlinedocs/gccint/GIMPLE.html</a></p>
-          <p class="ref-item">GCC. <strong>Tree SSA</strong>: GCC Internals. Free Software Foundation, 2026c. <a href="https://gcc.gnu.org/onlinedocs/gccint/Tree-SSA.html" target="_blank" rel="noopener">gcc.gnu.org/onlinedocs/gccint/Tree-SSA.html</a></p>
-          <p class="ref-item">GCC. <strong>Passes</strong>: GCC Internals. Free Software Foundation, 2026d. <a href="https://gcc.gnu.org/onlinedocs/gccint/Passes.html" target="_blank" rel="noopener">gcc.gnu.org/onlinedocs/gccint/Passes.html</a></p>
-          <p class="ref-item">GCC. <strong>GCC 12 Release Series</strong>: changes, new features, and fixes. Free Software Foundation, 2022. <a href="https://gcc.gnu.org/gcc-12/changes.html" target="_blank" rel="noopener">gcc.gnu.org/gcc-12/changes.html</a></p>
-          <p class="ref-item">ISO/IEC. <strong>ISO/IEC 9899:2011 — Programming languages — C</strong>. Genebra: ISO, 2011. <a href="https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1570.pdf" target="_blank" rel="noopener">open-std.org/.../n1570.pdf</a></p>
-          <p class="ref-item">LLVM. <strong>LLVM Language Reference Manual</strong>. LLVM Project, 2026a. <a href="https://llvm.org/docs/LangRef.html" target="_blank" rel="noopener">llvm.org/docs/LangRef.html</a></p>
-          <p class="ref-item">LLVM. <strong>Auto-Vectorization in LLVM</strong>. LLVM Project, 2026b. <a href="https://llvm.org/docs/Vectorizers.html" target="_blank" rel="noopener">llvm.org/docs/Vectorizers.html</a></p>
-          <p class="ref-item">LLVM. <strong>Using the New Pass Manager</strong>. LLVM Project, 2026c. <a href="https://llvm.org/docs/NewPassManager.html" target="_blank" rel="noopener">llvm.org/docs/NewPassManager.html</a></p>
-          <p class="ref-item">NVD. <strong>CVE-2009-1897 Detail</strong>. National Vulnerability Database, 2026. <a href="https://nvd.nist.gov/vuln/detail/CVE-2009-1897" target="_blank" rel="noopener">nvd.nist.gov/vuln/detail/CVE-2009-1897</a></p>
-          <p class="ref-item">PERF. <strong>perf: Linux profiling with performance counters</strong>. perfwiki, 2026. <a href="https://perfwiki.github.io/main/" target="_blank" rel="noopener">perfwiki.github.io/main/</a></p>
-          <p class="ref-item">POPESCU, L.; LOPES, N. P. Exploiting undefined behavior in C/C++ programs for optimization: a study on the performance impact. <strong>Proceedings of the ACM on Programming Languages</strong>, v. 9, p. 348–371, 2025. DOI: <a href="https://doi.org/10.1145/3729260" target="_blank" rel="noopener">10.1145/3729260</a></p>
-          <p class="ref-item">PYTHON. <strong>Command line and environment</strong> — Python 3.15 documentation. Python Software Foundation, 2026a. <a href="https://docs.python.org/3/using/cmdline.html" target="_blank" rel="noopener">docs.python.org/3/using/cmdline.html</a></p>
-          <p class="ref-item">PYTHON. <strong>Execution model</strong> — Python 3.15 documentation. Python Software Foundation, 2026b. <a href="https://docs.python.org/3/reference/executionmodel.html" target="_blank" rel="noopener">docs.python.org/3/reference/executionmodel.html</a></p>
-          <p class="ref-item">RED HAT. <strong>Security flaws caused by compiler optimizations</strong>. Red Hat Blog, 16 ago. 2019. <a href="https://www.redhat.com/en/blog/security-flaws-caused-compiler-optimizations" target="_blank" rel="noopener">redhat.com/en/blog/security-flaws-caused-compiler-optimizations</a></p>
-          <p class="ref-item">RUST. <strong>The Rust Programming Language: what is ownership?</strong> Rust Project, 2026a. <a href="https://doc.rust-lang.org/book/ch04-01-what-is-ownership.html" target="_blank" rel="noopener">doc.rust-lang.org/book/ch04-01-what-is-ownership.html</a></p>
-          <p class="ref-item">RUST. <strong>The Rust Reference: behavior considered undefined</strong>. Rust Project, 2026b. <a href="https://doc.rust-lang.org/reference/behavior-considered-undefined.html" target="_blank" rel="noopener">doc.rust-lang.org/reference/behavior-considered-undefined.html</a></p>
+          <div class="ref-group">
+            <h4 class="ref-group-title">Literatura cinzenta · documentação oficial</h4>
+            <p class="ref-item">GCC. <strong>Optimize options</strong>: using the GNU Compiler Collection (GCC 16.2.0). Free Software Foundation, 2026a. <a href="https://gcc.gnu.org/onlinedocs/gcc-16.2.0/gcc/Optimize-Options.html" target="_blank" rel="noopener">gcc.gnu.org/onlinedocs/gcc-16.2.0/gcc/Optimize-Options.html</a></p>
+            <p class="ref-item">GCC. <strong>GIMPLE</strong>: GCC Internals. Free Software Foundation, 2026b. <a href="https://gcc.gnu.org/onlinedocs/gccint/GIMPLE.html" target="_blank" rel="noopener">gcc.gnu.org/onlinedocs/gccint/GIMPLE.html</a></p>
+            <p class="ref-item">GCC. <strong>Tree SSA</strong>: GCC Internals. Free Software Foundation, 2026c. <a href="https://gcc.gnu.org/onlinedocs/gccint/Tree-SSA.html" target="_blank" rel="noopener">gcc.gnu.org/onlinedocs/gccint/Tree-SSA.html</a></p>
+            <p class="ref-item">GCC. <strong>Passes</strong>: GCC Internals. Free Software Foundation, 2026d. <a href="https://gcc.gnu.org/onlinedocs/gccint/Passes.html" target="_blank" rel="noopener">gcc.gnu.org/onlinedocs/gccint/Passes.html</a></p>
+            <p class="ref-item">GCC. <strong>GCC 12 Release Series</strong>: changes, new features, and fixes. Free Software Foundation, 2022. <a href="https://gcc.gnu.org/gcc-12/changes.html" target="_blank" rel="noopener">gcc.gnu.org/gcc-12/changes.html</a></p>
+            <p class="ref-item">CLANG. <strong>Clang command line reference</strong>: code generation options. LLVM Project, 2026a. <a href="https://clang.llvm.org/docs/CommandGuide/clang.html" target="_blank" rel="noopener">clang.llvm.org/docs/CommandGuide/clang.html</a></p>
+            <p class="ref-item">CLANG. <strong>ClangIR (CIR) documentation</strong>. LLVM Project, 2026b. <a href="https://clang.llvm.org/docs/CIR/index.html" target="_blank" rel="noopener">clang.llvm.org/docs/CIR/index.html</a></p>
+            <p class="ref-item">LLVM. <strong>LLVM Language Reference Manual</strong>. LLVM Project, 2026a. <a href="https://llvm.org/docs/LangRef.html" target="_blank" rel="noopener">llvm.org/docs/LangRef.html</a></p>
+            <p class="ref-item">LLVM. <strong>Auto-Vectorization in LLVM</strong>. LLVM Project, 2026b. <a href="https://llvm.org/docs/Vectorizers.html" target="_blank" rel="noopener">llvm.org/docs/Vectorizers.html</a></p>
+            <p class="ref-item">LLVM. <strong>Using the New Pass Manager</strong>. LLVM Project, 2026c. <a href="https://llvm.org/docs/NewPassManager.html" target="_blank" rel="noopener">llvm.org/docs/NewPassManager.html</a></p>
+            <p class="ref-item">ISO/IEC. <strong>ISO/IEC 9899:2011 — Programming languages — C</strong>. Genebra: ISO, 2011. <a href="https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1570.pdf" target="_blank" rel="noopener">open-std.org/.../n1570.pdf</a></p>
+            <p class="ref-item">PYTHON. <strong>Command line and environment; Execution model</strong> — Python 3.15 documentation. Python Software Foundation, 2026. <a href="https://docs.python.org/3/using/cmdline.html" target="_blank" rel="noopener">docs.python.org/3/using/cmdline.html</a> · <a href="https://docs.python.org/3/reference/executionmodel.html" target="_blank" rel="noopener">executionmodel.html</a></p>
+            <p class="ref-item">CARGO. <strong>The Cargo Book: Profiles</strong>. Rust Project, 2026. <a href="https://doc.rust-lang.org/cargo/reference/profiles.html" target="_blank" rel="noopener">doc.rust-lang.org/cargo/reference/profiles.html</a></p>
+          </div>
+          <div class="ref-group">
+            <h4 class="ref-group-title">Artigos, livros e caso real</h4>
+            <p class="ref-item">BRYANT, R. E.; O’HALLARON, D. R. <strong>Computer Systems: A Programmer’s Perspective</strong>. 3. ed. Boston: Pearson, 2016. <a href="https://csapp.cs.cmu.edu/3e/home.html" target="_blank" rel="noopener">csapp.cs.cmu.edu/3e/home.html</a></p>
+            <p class="ref-item">CYTRON, R. <em>et al.</em> Efficiently computing static single assignment form and the control dependence graph. <strong>ACM Transactions on Programming Languages and Systems</strong>, v. 13, n. 4, p. 451–490, 1991. DOI: <a href="https://doi.org/10.1145/115372.115320" target="_blank" rel="noopener">10.1145/115372.115320</a></p>
+            <p class="ref-item">POPESCU, L.; LOPES, N. P. Exploiting undefined behavior in C/C++ programs for optimization: a study on the performance impact. <strong>Proceedings of the ACM on Programming Languages</strong>, v. 9, p. 348–371, 2025. DOI: <a href="https://doi.org/10.1145/3729260" target="_blank" rel="noopener">10.1145/3729260</a></p>
+            <p class="ref-item">NVD. <strong>CVE-2009-1897 Detail</strong>. National Vulnerability Database, 2026. <a href="https://nvd.nist.gov/vuln/detail/CVE-2009-1897" target="_blank" rel="noopener">nvd.nist.gov/vuln/detail/CVE-2009-1897</a></p>
+            <p class="ref-item">RED HAT. <strong>Security flaws caused by compiler optimizations</strong>. Red Hat Blog, 16 ago. 2019. <a href="https://www.redhat.com/en/blog/security-flaws-caused-compiler-optimizations" target="_blank" rel="noopener">redhat.com/en/blog/security-flaws-caused-compiler-optimizations</a></p>
+            <p class="ref-item">RUST. <strong>The Rust Programming Language: what is ownership?</strong> Rust Project, 2026a. <a href="https://doc.rust-lang.org/book/ch04-01-what-is-ownership.html" target="_blank" rel="noopener">doc.rust-lang.org/book/ch04-01-what-is-ownership.html</a></p>
+            <p class="ref-item">RUST. <strong>The Rust Reference: behavior considered undefined</strong>. Rust Project, 2026b. <a href="https://doc.rust-lang.org/reference/behavior-considered-undefined.html" target="_blank" rel="noopener">doc.rust-lang.org/reference/behavior-considered-undefined.html</a></p>
+            <p class="ref-item">PERF. <strong>perf: Linux profiling with performance counters</strong>. perfwiki, 2026. <a href="https://perfwiki.github.io/main/" target="_blank" rel="noopener">perfwiki.github.io/main/</a></p>
+          </div>
         </div>
       </div>
       <aside class="thanks-card">
@@ -931,7 +987,7 @@ movups %xmm1, (%rdi,%rax)  <span class="tok-c">; grava 4</span></pre>
     </div>
     <div class="notes" hidden>
       <p><strong>Objetivo do slide (≈30 s + perguntas):</strong> encerrar com um clima leve, agradecer pela atenção e desejar boas festas à turma.</p>
-      <ul><li><strong>Fechamento:</strong> “Muito obrigado pela atenção de todos! Desejamos ao professor Leonardo Fernandes e a toda a turma um excelente fim de ano, boas festas e um ótimo ano novo.”</li><li><strong>Referências:</strong> as fontes usadas no trabalho estão listadas à esquerda — documentação oficial do GCC, Clang/LLVM, ISO/IEC 9899:2011, CS:APP, Cytron et al., NVD/Red Hat, Python, Rust/Cargo e Popescu e Lopes (PLDI 2025). Os links são clicáveis se alguém quiser consultar depois.</li><li><strong>Perguntas frequentes:</strong> “por que -O3 não foi muito melhor?” → o saxpy já vetoriza em -O2 e ganha pouco com transformações extras, que aumentam código; “o caso real se aplica hoje?” → sim, por isso o kernel usa -fno-delete-null-pointer-checks e boas práticas evitam UB; “por que Rust?” → mostra que é possível ter código nativo otimizado com segurança de memória por padrão, usando unsafe só quando necessário.</li><li><strong>Demo:</strong> reforce que localmente a demo usa GCC real via API; no site estático do Pages o mesmo C roda em WebAssembly no navegador.</li></ul>
+      <ul><li><strong>Fechamento:</strong> “Muito obrigado pela atenção de todos! Desejamos ao professor Leonardo Fernandes e a toda a turma um excelente fim de ano, boas festas e um ótimo ano novo.”</li><li><strong>Referências:</strong> as principais fontes estão separadas em dois grupos: literatura cinzenta (documentação oficial do GCC, Clang/LLVM, ISO C11, Python e Cargo) e artigos/livros/caso real (CS:APP, Cytron et al., Popescu e Lopes — PLDI 2025, NVD, Red Hat, Rust e perf). A lista completa está no artigo; aqui os links são clicáveis.</li><li><strong>Perguntas frequentes:</strong> “por que -O3 não foi muito melhor?” → o saxpy já vetoriza em -O2 e ganha pouco com transformações extras, que aumentam código; “o caso real se aplica hoje?” → sim, por isso o kernel usa -fno-delete-null-pointer-checks e boas práticas evitam UB; “por que Rust?” → mostra que é possível ter código nativo otimizado com segurança de memória por padrão, usando unsafe só quando necessário.</li><li><strong>Demo:</strong> reforce que localmente a demo usa GCC real via API; no site estático do Pages o mesmo C roda em WebAssembly no navegador.</li></ul>
       <p class="notes-tip">Encerramento sugerido: “Boas festas e um ótimo 2027! Obrigado!” — e fique à disposição para perguntas.</p>
     </div>
   </section>
