@@ -90,6 +90,12 @@ function go(index, pushHash = true) {
     setAsm(current === 16);
     preflightDemo();
   }
+  // fireworks celebration on the final slide
+  if (current === 20) {
+    activateFireworks();
+  } else {
+    deactivateFireworks();
+  }
 }
 
 prevBtn.addEventListener('click', () => go(current - 1));
@@ -141,6 +147,212 @@ window.addEventListener('touchend', (e) => {
     go(current + (dx < 0 ? 1 : -1));
   }
 }, { passive: true });
+
+/* ---------- fireworks on final slide (slide 21) ---------- */
+const FW_COLORS = ['#ffd166', '#ff6b7a', '#8db7ff', '#3ddc97', '#f472b6', '#fef08a', '#a78bfa', '#ffffff'];
+const fireworks = {
+  canvas: null,
+  ctx: null,
+  raf: 0,
+  running: false,
+  rockets: [],
+  sparks: [],
+  lastT: 0,
+  nextLaunch: 0,
+  w: 0,
+  h: 0,
+  dpr: 1,
+};
+
+function resizeFireworks() {
+  const c = fireworks.canvas;
+  if (!c) return;
+  fireworks.dpr = Math.min(window.devicePixelRatio || 1, 2);
+  fireworks.w = window.innerWidth;
+  fireworks.h = window.innerHeight;
+  c.width = Math.round(fireworks.w * fireworks.dpr);
+  c.height = Math.round(fireworks.h * fireworks.dpr);
+  if (fireworks.ctx) fireworks.ctx.setTransform(fireworks.dpr, 0, 0, fireworks.dpr, 0, 0);
+}
+
+function spawnRocket(now) {
+  const { w, h } = fireworks;
+  const base = Math.min(w, h) / 900;
+  const color = FW_COLORS[Math.floor(Math.random() * FW_COLORS.length)];
+  const x0 = w * (0.14 + Math.random() * 0.72);
+  const x1 = x0 + (Math.random() - 0.5) * w * 0.12;
+  const y1 = h * (0.08 + Math.random() * 0.3);
+  fireworks.rockets.push({
+    x0,
+    y0: h + 14,
+    x1,
+    y1,
+    t0: now,
+    dur: 780 + Math.random() * 420,
+    color,
+    base,
+    prevX: x0,
+    prevY: h + 14,
+  });
+}
+
+function explodeRocket(rocket, now) {
+  const { base, color, x1: x, y1: y } = rocket;
+  const count = 64 + Math.floor(Math.random() * 34);
+  // secondary color for a bit of depth
+  const accent = FW_COLORS[Math.floor(Math.random() * FW_COLORS.length)];
+  for (let i = 0; i < count; i++) {
+    const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.28;
+    const speed = (90 + Math.pow(Math.random(), 0.6) * 250) * base;
+    const life = 1.05 + Math.random() * 0.9;
+    fireworks.sparks.push({
+      x,
+      y,
+      px: x,
+      py: y,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      life,
+      age: 0,
+      color: Math.random() < 0.22 ? accent : color,
+      size: (1.3 + Math.random() * 1.7) * Math.max(base, 0.75),
+      gravity: (110 + Math.random() * 40) * base,
+    });
+  }
+  // bright flash core
+  fireworks.sparks.push({
+    x, y, px: x, py: y, vx: 0, vy: 0,
+    life: 0.22, age: 0, color: '#ffffff',
+    size: 5 * Math.max(base, 0.75), gravity: 0,
+  });
+}
+
+function fireworksFrame(now) {
+  if (!fireworks.running) return;
+  const ctx = fireworks.ctx;
+  const { w, h } = fireworks;
+  const dt = Math.min(0.05, (now - fireworks.lastT) / 1000 || 0.016);
+  fireworks.lastT = now;
+
+  ctx.clearRect(0, 0, w, h);
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.lineCap = 'round';
+
+  if (now >= fireworks.nextLaunch) {
+    spawnRocket(now);
+    // occasional pair of rockets
+    if (Math.random() < 0.35) spawnRocket(now);
+    fireworks.nextLaunch = now + 380 + Math.random() * 560;
+  }
+
+  // rockets ascending
+  for (let i = fireworks.rockets.length - 1; i >= 0; i--) {
+    const r = fireworks.rockets[i];
+    const p = Math.min(1, (now - r.t0) / r.dur);
+    const ease = 1 - Math.pow(1 - p, 2); // decelerates toward the top
+    const x = r.x0 + (r.x1 - r.x0) * p;
+    const y = r.y0 + (r.y1 - r.y0) * ease;
+
+    ctx.strokeStyle = r.color;
+    ctx.globalAlpha = 0.9;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(r.prevX, r.prevY);
+    ctx.lineTo(x, y);
+    ctx.stroke();
+
+    ctx.fillStyle = '#ffffff';
+    ctx.globalAlpha = 1;
+    ctx.beginPath();
+    ctx.arc(x, y, 1.9 * Math.max(r.base, 0.7), 0, Math.PI * 2);
+    ctx.fill();
+
+    // small trailing embers
+    ctx.fillStyle = r.color;
+    ctx.globalAlpha = 0.35;
+    ctx.beginPath();
+    ctx.arc(x + (Math.random() - 0.5) * 3, y + 7 * Math.max(r.base, 0.7), 1.4, 0, Math.PI * 2);
+    ctx.fill();
+
+    r.prevX = x;
+    r.prevY = y;
+
+    if (p >= 1) {
+      explodeRocket(r, now);
+      fireworks.rockets.splice(i, 1);
+    }
+  }
+
+  // explosion sparks
+  ctx.globalAlpha = 1;
+  for (let i = fireworks.sparks.length - 1; i >= 0; i--) {
+    const s = fireworks.sparks[i];
+    s.age += dt;
+    if (s.age >= s.life) {
+      fireworks.sparks.splice(i, 1);
+      continue;
+    }
+    const drag = Math.pow(0.985, dt * 60);
+    s.px = s.x;
+    s.py = s.y;
+    s.vx *= drag;
+    s.vy = s.vy * drag + s.gravity * dt;
+    s.x += s.vx * dt;
+    s.y += s.vy * dt;
+
+    const fade = 1 - s.age / s.life;
+    ctx.globalAlpha = Math.max(0, fade);
+    ctx.strokeStyle = s.color;
+    ctx.lineWidth = s.size * (0.4 + fade * 0.8);
+    ctx.beginPath();
+    ctx.moveTo(s.px, s.py);
+    ctx.lineTo(s.x, s.y);
+    ctx.stroke();
+    ctx.fillStyle = s.color;
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, s.size * 0.75 * fade, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = 'source-over';
+  fireworks.raf = requestAnimationFrame(fireworksFrame);
+}
+
+function activateFireworks() {
+  if (fireworks.running) return;
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (!fireworks.canvas) {
+    const c = document.createElement('canvas');
+    c.className = 'fireworks-canvas';
+    c.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(c);
+    fireworks.canvas = c;
+    fireworks.ctx = c.getContext('2d');
+  }
+  resizeFireworks();
+  fireworks.canvas.style.display = 'block';
+  fireworks.running = true;
+  fireworks.rockets = [];
+  fireworks.sparks = [];
+  fireworks.lastT = performance.now();
+  fireworks.nextLaunch = fireworks.lastT;
+  fireworks.raf = requestAnimationFrame(fireworksFrame);
+}
+
+function deactivateFireworks() {
+  fireworks.running = false;
+  cancelAnimationFrame(fireworks.raf);
+  fireworks.rockets = [];
+  fireworks.sparks = [];
+  if (fireworks.ctx && fireworks.canvas) {
+    fireworks.ctx.clearRect(0, 0, fireworks.w, fireworks.h);
+    fireworks.canvas.style.display = 'none';
+  }
+}
+window.addEventListener('resize', () => {
+  if (fireworks.running) resizeFireworks();
+});
 
 /* ---------- demo helpers ---------- */
 const FALLBACK_ASM = {

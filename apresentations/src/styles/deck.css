@@ -966,7 +966,14 @@ body.notes-open .viewport { bottom: calc(var(--footer-h) + var(--notes-h)); }
   box-shadow: var(--shadow-blue);
 }
 .thanks-logo-wrap { position: relative; align-self: flex-start; margin-top: 12px; }
-.thanks-card .logo-card { align-self: flex-start; border-radius: 18px; padding: 0; background: #fff; box-shadow: 0 14px 30px rgba(8, 30, 80, 0.2); }
+.thanks-card .logo-card {
+  align-self: flex-start;
+  border-radius: 18px;
+  padding: 0;
+  background: #07142e;
+  border: 2px solid rgba(255, 255, 255, 0.22);
+  box-shadow: 0 14px 30px rgba(8, 30, 80, 0.2);
+}
 .thanks-card .logo-card img { height: 108px; border-radius: 18px; }
 .santa-hat {
   position: absolute;
@@ -992,6 +999,16 @@ body.notes-open .viewport { bottom: calc(var(--footer-h) + var(--notes-h)); }
   color: #05102a;
 }
 .thanks-card .obrigado span { color: #15428e; }
+
+/* ---------------- Fireworks (slide 21) ---------------- */
+.fireworks-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 40;
+  pointer-events: none;
+}
 
 /* ---------------- HUD navigation ---------------- */
 /* ---------------- Footer (fixed, outside slides) ---------------- */
