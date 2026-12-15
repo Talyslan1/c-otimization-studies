@@ -313,3 +313,8 @@ const hashMatch = location.hash.match(/slide-(\d+)/);
 const initial = hashMatch ? Number(hashMatch[1]) - 1 : 0;
 go(Math.max(0, Math.min(slides.length - 1, initial)), false);
 setAsm(true);
+
+window.addEventListener('hashchange', () => {
+  const m = location.hash.match(/slide-(\d+)/);
+  if (m) go(Number(m[1]) - 1, false);
+});
