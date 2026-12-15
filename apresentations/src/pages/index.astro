@@ -149,7 +149,7 @@ import DeckLayout from '../layouts/DeckLayout.astro';
       <img class="top-logo" src="./images/ifal-logo.png" alt="IFAL" />
     </div>
     <h2 class="slide-title sm reveal">Três IRs no GCC, uma IR SSA no LLVM</h2>
-    <p class="lead reveal" style="--d:90ms; margin-bottom:14px">A <strong>IR</strong> (representação intermediária) expõe controle, dados, tipos e dependências sem depender da CPU.</p>
+    <p class="lead reveal" style="--d:90ms; margin-bottom:14px; max-width:100%">A <strong>IR</strong> (representação intermediária) expõe controle, dados, tipos e dependências sem depender da CPU.</p>
     <div class="grid-2" style="flex:1; min-height:0">
       <article class="card-light reveal" style="--d:160ms; display:flex; flex-direction:column">
         <div class="compiler-head">
@@ -162,7 +162,7 @@ import DeckLayout from '../layouts/DeckLayout.astro';
         <div class="rule"></div>
         <ul style="font-size:16px; line-height:1.4; margin:0; padding-left:20px">
           <li><strong>GIMPLE:</strong> representação de 3 endereços (cada operação usa até 3 operandos).</li>
-          <li><strong>Tree SSA:</strong> SSA = uma definição por variável; análises sobre GIMPLE.</li>
+          <li><strong>Tree SSA:</strong> SSA (<em>Static Single Assignment</em> — atribuição estática única): cada variável recebe valor uma única vez.</li>
           <li><strong>RTL:</strong> IR de baixo nível (mais perto da máquina).</li>
         </ul>
         <div class="level-row" style="margin-top:auto; padding-top:14px">
@@ -182,7 +182,7 @@ import DeckLayout from '../layouts/DeckLayout.astro';
         </div>
         <div class="rule" style="height:1px; background:rgba(150,185,255,.18); margin:12px 0 14px"></div>
         <ul style="font-size:16px; line-height:1.4; margin:0; padding-left:20px">
-          <li><strong>LLVM IR:</strong> representação tipada, de baixo nível e em SSA (uma definição por variável).</li>
+          <li><strong>LLVM IR:</strong> representação tipada, de baixo nível e em SSA (<em>Static Single Assignment</em> — uma definição por variável).</li>
           <li><strong>ClangIR (CIR):</strong> camada experimental sobre MLIR (IR multinível).</li>
           <li><strong>New Pass Manager:</strong> organiza passes (etapas de otimização) em módulo, grafo de chamadas, função e laço.</li>
         </ul>
@@ -195,7 +195,7 @@ import DeckLayout from '../layouts/DeckLayout.astro';
     </div>
     <div class="notes" hidden>
       <p><strong>Objetivo do slide (≈60 s):</strong> explicar por que existem IRs e comparar as representações do GCC e do Clang/LLVM.</p>
-      <ul><li><strong>Por que IR:</strong> a sintaxe de C esconde detalhes; a IR expõe controle, operações, tipos e dependências, permitindo análises globais e portabilidade entre CPUs.</li><li><strong>GCC:</strong> o front-end gera GENERIC; a gimplificação rebaixa para GIMPLE, uma representação de três endereços (cada operação usa até três operandos, exceto chamadas); Tree SSA analisa e otimiza GIMPLE; RTL é a IR de baixo nível do back-end.</li><li><strong>Clang/LLVM:</strong> AST é a árvore sintática; LLVM IR é tipada, de baixo nível e nativa em SSA (uma definição por variável); CIR/MLIR é uma camada experimental; o New Pass Manager organiza passes em módulo, grafo de chamadas, função e laço.</li></ul>
+      <ul><li><strong>Por que IR:</strong> a sintaxe de C esconde detalhes; a IR expõe controle, operações, tipos e dependências, permitindo análises globais e portabilidade entre CPUs.</li><li><strong>GCC:</strong> o front-end gera GENERIC; a gimplificação rebaixa para GIMPLE, uma representação de três endereços (cada operação usa até três operandos, exceto chamadas); Tree SSA (Static Single Assignment, ou atribuição estática única: cada variável recebe valor uma única vez) analisa e otimiza GIMPLE; RTL é a IR de baixo nível do back-end.</li><li><strong>Clang/LLVM:</strong> AST é a árvore sintática; LLVM IR é tipada, de baixo nível e nativa em SSA (Static Single Assignment — uma definição por variável); CIR/MLIR é uma camada experimental; o New Pass Manager organiza passes em módulo, grafo de chamadas, função e laço.</li></ul>
       <p class="notes-tip">As imagens dos cards são as logos oficiais do GCC e do LLVM. O GCC nasceu como compilador do projeto GNU; o LLVM é a infraestrutura usada pelo Clang.</p>
     </div>
   </section>
