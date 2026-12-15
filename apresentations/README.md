@@ -22,8 +22,9 @@ npm run preview
 - `←` / `→` ou `Espaço`: trocar slide
 - `Home` / `End`: primeiro / último slide
 - `F`: tela cheia
-- `N`: mostrar/ocultar as notas do apresentador (abertas por padrão na parte inferior)
-- Clique nos indicadores inferiores ou swipe no touch
+- `N` ou botão **Notas** no rodapé: abrir/fechar as notas detalhadas do apresentador (fechadas por padrão)
+- `Esc`: fechar as notas quando abertas
+- Clique nos indicadores do rodapé ou swipe no touch
 
 ## Demo ao vivo
 

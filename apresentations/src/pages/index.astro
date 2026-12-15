@@ -51,9 +51,10 @@ import DeckLayout from '../layouts/DeckLayout.astro';
       </aside>
     </div>
     <div class="notes" hidden>
-      <p>Abra a apresentação cumprimentando a turma e apresentando o grupo: José Humberto, Miguel Ferreira Laurentino e Talyslan Cauan Pimentel Canabarro.</p>
-      <p>Contextualize o tema: o seminário investiga o que acontece entre um arquivo <strong>.c</strong> e o executável, com foco nos níveis <strong>-O0 a -O3</strong> do GCC e no contraste com Clang/LLVM.</p>
-      <p>Antecipe a mensagem central: o compilador não é um tradutor literal; ele analisa, prova propriedades sobre o programa e transforma o código — mas só pode fazer o que a semântica de C permite. Todo o conteúdo vem do mini artigo produzido pelo grupo.</p>
+      <p><strong>Objetivo do slide (≈40 s):</strong> abrir o seminário, apresentar o grupo e situar a turma no tema. Cumprimente a turma e leia os nomes dos integrantes: José Humberto, Miguel Ferreira Laurentino e Talyslan Cauan Pimentel Canabarro.</p>
+<p><strong>Fala sugerida:</strong> “Nosso tema é a estrutura das otimizações de compiladores em C: como o compilador transforma um programa entre os níveis <code>-O0</code> e <code>-O3</code>. Vamos sair do código-fonte, passar pelas representações internas do compilador e chegar a experimentos reais com GCC 16.2.1.”</p>
+<ul><li><strong>Mensagem inicial:</strong> compilador não é tradutor literal — ele analisa, prova propriedades e transforma o código.</li><li><strong>Escopo:</strong> GCC como referência principal; Clang/LLVM como contraponto; Python e Rust como linguagens de contraste.</li><li><strong>Fonte:</strong> todo o conteúdo vem do mini artigo do grupo, com referências oficiais e medições próprias.</li></ul>
+<p class="notes-tip">Dica de condução: diga que haverá uma demo ao vivo no final (slides 17 e 18) para prender a atenção da turma desde o início.</p>
     </div>
   </section>
 
@@ -99,9 +100,10 @@ import DeckLayout from '../layouts/DeckLayout.astro';
       </div>
     </div>
     <div class="notes" hidden>
-      <p>Comece pela pergunta central do artigo: como um compilador C moderno estrutura e executa otimizações, e qual é a diferença real entre <strong>-O0, -O1, -O2 e -O3</strong>?</p>
-      <p>Explique que o trabalho não se limita a listar flags: ele estuda as representações internas (IRs), o grafo de fluxo de controle (CFG), a forma SSA, as análises de fluxo de dados e as técnicas de otimização.</p>
-      <p>Apresente os três números da base: no benchmark <em>saxpy</em> com 1 milhão de floats, o tempo mediano caiu de 3,248 ms em -O0 para 0,624 ms em -O3 (cerca de 5,2 vezes), enquanto o texto do executável cresceu de 2.158 para 2.571 bytes. A mensagem é que otimização envolve trade-offs e precisa ser medida.</p>
+      <p><strong>Objetivo do slide (≈50 s):</strong> apresentar o problema de pesquisa, o objetivo e os números que resumem o trabalho.</p>
+<p><strong>Fala sugerida:</strong> “A pergunta central é: como um compilador C moderno estrutura e executa otimizações, e qual é a diferença real entre <code>-O0</code>, <code>-O1</code>, <code>-O2</code> e <code>-O3</code>? Para responder, estudamos as IRs, o CFG, a forma SSA, as técnicas de otimização e fizemos experimentos reproduzíveis.”</p>
+<ul><li><strong>Objetivo geral:</strong> explicar o pipeline, comparar os níveis no GCC com contraponto no Clang/LLVM e demonstrar os efeitos com medições.</li><li><strong>Números-âncora:</strong> no benchmark <em>saxpy</em> (1 milhão de floats), o tempo mediano caiu de <strong>3,248 ms</strong> em -O0 para <strong>0,624 ms</strong> em -O3 (~5,2×), enquanto o texto do executável subiu de 2.158 para 2.571 bytes.</li><li><strong>Rota:</strong> fundamentos → níveis → metodologia → resultados → contraste com Python e Rust.</li></ul>
+<p class="notes-tip">Dica: não explique ainda o benchmark; apenas antecipe que os números voltam no final, quando a turma já souber o que são flags, IR e vetorização.</p>
     </div>
   </section>
 
@@ -132,9 +134,10 @@ import DeckLayout from '../layouts/DeckLayout.astro';
       </div>
     </div>
     <div class="notes" hidden>
-      <p>Mostre que compilar é um encadeamento de etapas. O pré-processador resolve <code>#include</code> e <code>#define</code>; o front-end faz análise léxica, sintática e semântica, verificando tipos e escopos; o middle-end trabalha sobre IRs e aplica otimizações independentes de CPU; o back-end seleciona instruções, aloca registradores e gera assembly; o assembler produz o objeto e o linker resolve símbolos e bibliotecas.</p>
-      <p>Destaque a diferença de arquitetura: o GCC usa GENERIC → GIMPLE → RTL, enquanto o Clang/LLVM usa a AST e a LLVM IR. O diagrama da Figura 1 mostra as duas rotas e onde cada otimização atua.</p>
-      <p>Conecte com a disciplina: como o middle-end conhece apenas a IR, ele consegue otimizar uma vez e gerar código para x86-64, ARM64 ou RISC-V no back-end.</p>
+      <p><strong>Objetivo do slide (≈60 s):</strong> mostrar que compilar é um processo em etapas e que cada etapa tem um papel distinto.</p>
+<ul><li><strong>Pré-processador:</strong> expande <code>#include</code> e <code>#define</code> antes da análise.</li><li><strong>Front-end:</strong> análise léxica, sintática e semântica; verifica tipos, escopos e constrói a AST. O GCC usa GENERIC; o Clang usa AST.</li><li><strong>Middle-end:</strong> trabalha sobre IRs (GIMPLE no GCC; LLVM IR no Clang) e aplica otimizações independentes de CPU.</li><li><strong>Back-end:</strong> seleciona instruções, aloca registradores e escala operações para a ISA de destino; o assembler gera objeto e o linker resolve símbolos.</li></ul>
+<p><strong>Fala sugerida:</strong> “Quando passamos <code>-O2</code> ou <code>-O3</code>, estamos mudando principalmente o que acontece no middle-end e no back-end, não a sintaxe de C aceita pelo front-end.”</p>
+<p class="notes-tip">Apoio visual: siga a Figura 1 da esquerda para a direita e de cima para baixo: código-fonte → front-end → middle-end → back-end → código de máquina.</p>
     </div>
   </section>
 
@@ -180,9 +183,9 @@ import DeckLayout from '../layouts/DeckLayout.astro';
       </article>
     </div>
     <div class="notes" hidden>
-      <p>Explique o motivo de existir uma IR: a sintaxe de C carrega detalhes que dificultam análises globais, e o mesmo otimizador precisa atender várias linguagens e arquiteturas. A IR deixa explícitos fluxo de controle, operações, tipos e dependências.</p>
-      <p>No GCC, o front-end gera GENERIC; a gimplificação rebaixa para GIMPLE, uma representação de três endereços em que expressões viram tuplas de até três operandos (exceto chamadas). A infraestrutura Tree SSA analisa e otimiza GIMPLE; depois o código é expandido para RTL, uma IR de baixo nível usada no back-end.</p>
-      <p>No Clang/LLVM, a AST é convertida em LLVM IR, que já nasce em forma SSA e tipada. O Clang também experimenta o CIR, baseado em MLIR. O New Pass Manager organiza os passes em níveis (Module, CGSCC, Function, Loop) e reutiliza análises em cache por meio de PreservedAnalyses.</p>
+      <p><strong>Objetivo do slide (≈60 s):</strong> explicar por que existem representações intermediárias e comparar GCC e Clang/LLVM.</p>
+<ul><li><strong>Por que IR:</strong> a sintaxe de C esconde detalhes; a IR expõe fluxo de controle, operações, tipos e dependências, permitindo análises globais e portabilidade entre CPUs.</li><li><strong>GCC:</strong> GENERIC → GIMPLE → RTL. GIMPLE é uma representação de três endereços: expressões viram tuplas de até três operandos, exceto chamadas de função. Tree SSA roda análises e otimizações sobre GIMPLE; RTL é a IR de baixo nível do back-end.</li><li><strong>Clang/LLVM:</strong> AST → LLVM IR (tipada e em SSA) + New Pass Manager (Module → CGSCC → Function → Loop), com análises em cache e PreservedAnalyses. O Clang também experimenta o ClangIR (CIR) baseado em MLIR.</li></ul>
+<p><strong>Fala sugerida:</strong> “GIMPLE e LLVM IR são o ‘terreno de trabalho’ onde o compilador prova que uma transformação é segura antes de gerar código.”</p>
     </div>
   </section>
 
@@ -195,6 +198,10 @@ import DeckLayout from '../layouts/DeckLayout.astro';
     <h2 class="slide-title sm reveal">CFG, dominância e fluxo de dados</h2>
     <div class="two-col" style="flex:1; min-height:0; gap:30px">
       <div class="stack reveal" style="--d:100ms">
+        <div class="card-dark" style="padding:14px 20px">
+          <span class="eyebrow">Primeira estrutura</span>
+          <h4 style="margin:4px 0 0; font-size:20px">CFG · blocos, arestas e dominância</h4>
+        </div>
         <div class="cfg-diagram">
           <div class="cfg-row"><div class="cfg-node dark">BB0 · entrada<small>x_1 = 10; cond?</small></div></div>
           <div class="cfg-row"><span class="cfg-edge">↙</span><span class="cfg-edge">↘</span></div>
@@ -225,9 +232,9 @@ import DeckLayout from '../layouts/DeckLayout.astro';
       </div>
     </div>
     <div class="notes" hidden>
-      <p>Explique o CFG: cada função é dividida em blocos básicos — sequências lineares sem desvios internos — ligados por arestas que representam saltos condicionais e incondicionais.</p>
-      <p>Defina dominância: um bloco A domina B quando todo caminho da entrada até B passa por A. Essa relação gera a árvore de dominadores e permite reconhecer laços naturais pela aresta de retorno B → A em que A domina B, mesmo em código com goto.</p>
-      <p>A análise de fluxo de dados propaga fatos pelos blocos até um ponto fixo. Cada bloco resume o efeito com GEN (fatos gerados) e KILL (invalidados). Em análises forward, IN combina os OUT dos predecessores; em backward, o contrário. No ponto de encontro, união serve para propriedades may e interseção para must. Mostre a equação da imagem e cite os quatro exemplos clássicos (definições alcançantes, variáveis vivas, expressões disponíveis e muito ocupadas) e quais otimizações eles habilitam.</p>
+      <p><strong>Objetivo do slide (≈70 s):</strong> introduzir o CFG e a análise de fluxo de dados como ferramentas para raciocinar sobre todos os caminhos de execução.</p>
+<ul><li><strong>CFG:</strong> cada função é dividida em blocos básicos (sequências lineares sem desvios internos), ligados por arestas de salto condicional e incondicional.</li><li><strong>Dominância:</strong> um bloco A domina B quando todo caminho da entrada até B passa por A. A árvore de dominadores identifica laços naturais por back-edges B → A em que A domina B — funciona mesmo com <code>goto</code>.</li><li><strong>Fluxo de dados:</strong> GEN (fatos gerados) e KILL (invalidados); IN/OUT em análises <em>forward</em> ou <em>backward</em>; união (∪) para propriedades <em>may</em> e interseção (∩) para <em>must</em>.</li></ul>
+<p><strong>Exemplos clássicos:</strong> definições alcançantes (propagação de constantes), variáveis vivas (DCE e alocação de registradores), expressões disponíveis (CSE) e expressões muito ocupadas (code hoisting). Mostre a fórmula da imagem e diga que o compilador itera até convergir em um ponto fixo.</p>
     </div>
   </section>
 
@@ -269,9 +276,9 @@ t_1 = x_4 + <span class="tok-n">1</span>
       <div class="card-dark" style="padding:14px 20px"><h4 style="font-size:18px">Out-of-SSA</h4><p style="margin:0; font-size:14.5px">φ vira cópias nos predecessores.</p></div>
     </div>
     <div class="notes" hidden>
-      <p>Apresente a regra da forma SSA (Static Single Assignment): cada variável é alvo de exatamente uma atribuição estática no texto do programa. Quando ramos diferentes definem versões distintas da mesma variável e convergem, o compilador insere uma pseudoinstrução φ (nó PHI) para escolher a versão conforme o predecessor executado.</p>
-      <p>Cite o algoritmo clássico de Cytron et al. (1991): os nós φ são inseridos nas fronteiras de dominância e as variáveis são renomeadas por uma travessia da árvore de dominadores.</p>
-      <p>Explique os ganhos: eliminação de código morto fica trivial (lista de usos vazia), a propagação de constantes segue arestas def-use sem varrer o CFG e valores escalares ficam separados de acessos indiretos a memória. Antes da geração final, o passo out-of-SSA transforma φ em cópias nos predecessores, que o alocador tenta eliminar por coalescência.</p>
+      <p><strong>Objetivo do slide (≈60 s):</strong> explicar a forma SSA e por que ela simplifica as otimizações.</p>
+<ul><li><strong>Regra:</strong> cada variável recebe exatamente uma atribuição estática; versões diferentes recebem nomes como <code>x_1</code>, <code>x_2</code>, <code>x_3</code>.</li><li><strong>Função φ / nó PHI:</strong> quando ramos convergem, a pseudoinstrução escolhe a versão correta conforme o predecessor executado (x_4 = PHI([x_2, BB1], [x_3, BB2])).</li><li><strong>Algoritmo de Cytron et al. (1991):</strong> insere φ nas fronteiras de dominância e renomeia variáveis pela travessia da árvore de dominadores.</li><li><strong>Ganhos:</strong> DCE trivial (lista de usos vazia), propagação de constantes esparsa por arestas def-use, CSE mais barata e separação entre escalares em registradores (SSA_NAME / mem2reg) e memória indireta.</li><li><strong>Saída:</strong> o passo out-of-SSA traduz φ em cópias nos predecessores, depois eliminadas por coalescência na alocação de registradores.</li></ul>
+<p class="notes-tip">Pergunta provável: “por que φ é necessária?” Resposta: porque o nome da variável precisa representar valores diferentes vindos de caminhos diferentes.</p>
     </div>
   </section>
 
@@ -305,9 +312,9 @@ t_1 = x_4 + <span class="tok-n">1</span>
       </div>
     </div>
     <div class="notes" hidden>
-      <p>Explique que otimizar é preservar a semântica observável exigida pelo padrão C. O padrão define uma máquina abstrata: o compilador não precisa avaliar expressões sem uso se não houver efeitos colaterais necessários, incluindo acessos a volatile.</p>
-      <p>O comportamento indefinido (UB) — overflow de inteiro com sinal, acesso fora dos limites, desreferência de ponteiro inválido — não impõe requisitos. Por isso o otimizador pode assumir que UB não ocorre e remover verificações. Cite restrict (promessa de não sobreposição) e volatile (acessos que precisam ser preservados, sem substituir sincronização).</p>
-      <p>Mostre a Figura 2: Popescu e Lopes (PLDI 2025) desativaram categorias de otimizações baseadas em UB no LLVM/Clang e observaram ganhos ponta a ponta moderados; algumas mudanças até aceleraram o código (+7% no jpegxl, +3% no fftw) e parte das perdas pôde ser recuperada com LTO, como os -13% no simdjson.</p>
+      <p><strong>Objetivo do slide (≈70 s):</strong> mostrar que o otimizador só pode transformar o programa dentro dos limites semânticos de C.</p>
+<ul><li><strong>Máquina abstrata:</strong> o padrão exige preservar a semântica observável; o compilador pode omitir expressões sem uso se não houver efeitos colaterais necessários, incluindo acessos a <code>volatile</code>.</li><li><strong>UB (comportamento indefinido):</strong> overflow de inteiro com sinal, acesso fora de vetor, desreferência de ponteiro inválido. O padrão não impõe requisitos, então o compilador pode assumir que UB não ocorre e remover verificações.</li><li><strong>restrict:</strong> promete que outro ponteiro não acessa o mesmo objeto durante sua vida; violar é UB; respeitar permite eliminar recargas e vetorizar.</li><li><strong>volatile:</strong> preserva acessos que o mundo externo pode alterar; não implementa sincronização entre threads nem substitui atômicos.</li></ul>
+<p><strong>Figura 2:</strong> Popescu e Lopes (PLDI 2025) desativaram categorias de otimizações baseadas em UB no LLVM/Clang. Os ganhos ponta a ponta foram moderados: -13% em duas configurações do simdjson, -4,2% no espeak, mas +7% no jpegxl e +3% no fftw em certas remoções; parte das perdas foi recuperada com LTO.</p>
     </div>
   </section>
 
@@ -318,8 +325,22 @@ t_1 = x_4 + <span class="tok-n">1</span>
       <img class="top-logo" src="./images/ifal-logo.png" alt="IFAL" />
     </div>
     <h2 class="slide-title sm reveal">Quando o UB vira vulnerabilidade</h2>
-    <div class="two-col wide-left" style="flex:1; min-height:0">
-      <div class="stack reveal" style="--d:110ms">
+    <div class="two-col reveal" style="--d:120ms; flex:1; min-height:0; gap:28px">
+      <div class="stack">
+        <div class="card-light" style="padding:18px 24px">
+          <span class="eyebrow" style="color:#123363">2009 · Linux 2.6.30 / 2.6.30.1</span>
+          <h3 style="margin:6px 0 4px; font-size:27px">Driver TUN/TAP</h3>
+          <p style="margin:0; font-size:15.5px"><code>tun</code> é desreferenciado antes do teste <code>if (!tun)</code>; o GCC em <code>-O2</code> remove o teste como código morto.</p>
+        </div>
+        <div class="stat-row" style="grid-template-columns:1fr 1fr">
+          <div class="stat-card"><div class="stat-value" style="font-size:24px">CVE-2009-1897</div><div class="stat-label">falha de segurança no kernel</div></div>
+          <div class="stat-card"><div class="stat-value" style="font-size:30px">CVSS 6,9</div><div class="stat-label">escalação local de privilégios</div></div>
+        </div>
+        <div class="card-light" style="padding:16px 22px">
+          <p style="margin:0; font-size:15.5px"><strong>Lição:</strong> verificar o ponteiro <strong>antes</strong> da desreferência — ou compilar com <code>-fno-delete-null-pointer-checks</code>.</p>
+        </div>
+      </div>
+      <div class="stack">
         <div class="code-card">
           <div class="code-bar"><span><span class="code-dots"><i></i><i></i><i></i></span>drivers/net/tun.c · trecho simplificado</span><span>Linux 2.6.30</span></div>
           <pre class="xs"><span class="tok-t">unsigned int</span> <span class="tok-f">tun_chr_poll</span>(<span class="tok-t">struct</span> file *file, poll_table *wait) &#123;
@@ -331,29 +352,16 @@ t_1 = x_4 + <span class="tok-n">1</span>
     <span class="tok-k">return</span> <span class="tok-n">0</span>;
 &#125;</pre>
         </div>
-        <div class="card-light" style="padding:16px 22px">
-          <p style="margin:0; font-size:16px"><strong>Lição:</strong> verificar o ponteiro <strong>antes</strong> da desreferência — ou usar <code>-fno-delete-null-pointer-checks</code>.</p>
-        </div>
-      </div>
-      <div class="stack reveal" style="--d:220ms">
-        <div class="card-light" style="padding:18px 24px">
-          <span class="eyebrow" style="color:#123363">2009 · Linux 2.6.30 / 2.6.30.1</span>
-          <h3 style="margin:6px 0 4px; font-size:26px">Driver TUN/TAP</h3>
-          <p style="margin:0; font-size:15px"><code>tun</code> desreferenciado antes do teste <code>if (!tun)</code> → GCC -O2 elimina o teste.</p>
-        </div>
-        <div class="stat-row">
-          <div class="stat-card"><div class="stat-value" style="font-size:22px">CVE-2009-1897</div><div class="stat-label">vulnerabilidade no kernel</div></div>
-          <div class="stat-card"><div class="stat-value" style="font-size:26px">CVSS 6,9</div><div class="stat-label">escalação local de privilégios</div></div>
-        </div>
-        <div class="card-dark" style="padding:14px 20px">
-          <p style="margin:0; font-size:14.5px; color:#bfcbe7">Fontes: NVD (2026) e Red Hat (2019). Código simplificado de <code>drivers/net/tun.c</code>.</p>
+        <div class="card-dark" style="padding:12px 18px">
+          <p style="margin:0; font-size:13.5px; color:#bfcbe7">Fontes: NVD (2026) e Red Hat (2019). Código simplificado de <code>drivers/net/tun.c</code>.</p>
         </div>
       </div>
     </div>
     <div class="notes" hidden>
-      <p>Conte o caso real: em 2009, o driver TUN/TAP do kernel Linux 2.6.30/2.6.30.1 tinha em <code>tun_chr_poll</code> a desreferência <code>struct sock *sk = tun-&gt;sk;</code> antes do teste <code>if (!tun)</code>.</p>
-      <p>Explique o raciocínio do compilador: se <code>tun</code> fosse nulo, desreferenciá-lo já seria comportamento indefinido. Logo, em qualquer execução válida <code>tun</code> não é nulo e o teste posterior é código morto. O GCC em <code>-O2</code> removeu o teste.</p>
-      <p>Com a página zero mapeável, a falha permitiu escalação local de privilégios (CVE-2009-1897, CVSS 2.0 6,9). O kernel passou a usar a flag <code>-fno-delete-null-pointer-checks</code> para impedir essa otimização. A lição é que o compilador não quebra o programa: ele explora um contrato violado; a verificação precisa vir antes da desreferência.</p>
+      <p><strong>Objetivo do slide (≈80 s):</strong> concretizar tudo o que foi dito sobre UB com um caso real de segurança no kernel Linux.</p>
+<p><strong>Fala sugerida:</strong> “Em 2009, o driver TUN/TAP do kernel Linux 2.6.30/2.6.30.1 tinha em <code>tun_chr_poll</code> a linha <code>struct sock *sk = tun-&gt;sk;</code> antes do teste <code>if (!tun)</code>.”</p>
+<ul><li><strong>Raciocínio do compilador:</strong> se <code>tun</code> fosse nulo, a desreferência já seria UB. Em qualquer execução válida, portanto, <code>tun</code> não é nulo; o teste posterior é código morto e o GCC em <code>-O2</code> o remove.</li><li><strong>Impacto:</strong> com a página zero mapeável, a falha permitiu escalação local de privilégios (CVE-2009-1897, CVSS 2.0 6,9). O kernel passou a usar <code>-fno-delete-null-pointer-checks</code> para impedir essa otimização.</li><li><strong>Lição:</strong> o compilador não “quebra” o programa; ele explora um contrato violado. A verificação de ponteiro precisa ocorrer antes da desreferência.</li></ul>
+<p class="notes-tip">Se perguntarem por que o teste não é mantido “por segurança”: o padrão C dá liberdade ao otimizador diante de UB; cabe ao programador não produzir UB. Fontes: NVD (2026) e Red Hat (2019).</p>
     </div>
   </section>
 
@@ -400,9 +408,9 @@ t_1 = x_4 + <span class="tok-n">1</span>
       <p style="margin:0; font-size:15.5px"><strong>Nenhuma técnica pertence exclusivamente a um nível -O.</strong> Depende do compilador, versão, alvo e <em>flags</em>.</p>
     </div>
     <div class="notes" hidden>
-      <p>Apresente o conjunto de técnicas do middle-end como cartões: constant folding avalia expressões constantes; constant propagation substitui variáveis por valores conhecidos; DCE remove instruções sem uso e sem efeitos necessários; dead store elimination remove escritas sobrescritas antes de qualquer leitura; CSE evita recalcular expressões disponíveis; copy propagation elimina cópias.</p>
-      <p>Em laços, LICM move cálculos invariantes para fora, a otimização de variáveis de indução simplifica contadores, e o loop unrolling replica o corpo para reduzir desvios e expor ILP — mas aumenta código.</p>
-      <p>No nível interprocedural, inlining elimina chamadas e abre espaço para folding; tail call optimization transforma a última chamada em salto/laço; LTO preserva a IR nos objetos para otimizar entre módulos; PGO usa perfil de execução para orientar decisões. Reforce que nenhuma dessas técnicas pertence exclusivamente a um nível -O.</p>
+      <p><strong>Objetivo do slide (≈60 s):</strong> apresentar o cardápio de técnicas que o middle-end executa automaticamente.</p>
+<ul><li><strong>Escalares:</strong> constant folding (3*4 → 12), propagação de constantes, DCE (remove código sem uso), dead store elimination (remove escritas sobrescritas), copy propagation e CSE (evita recalcular expressões disponíveis).</li><li><strong>Strength reduction:</strong> troca divisões por constantes por multiplicação por recíproco e deslocamento; exemplo <code>x / 10</code> → <code>0xCCCCCCCD</code> + shift.</li><li><strong>Laços:</strong> LICM move invariantes para fora; otimização de indução simplifica contadores e endereços; loop unrolling replica o corpo para reduzir desvios e expor ILP, ao custo de mais código.</li><li><strong>Interprocedural:</strong> inlining embute funções pequenas; TCO transforma chamada em cauda em salto/laço (pilha O(1)); LTO otimiza entre módulos; PGO usa perfil de execução.</li></ul>
+<p><strong>Mensagem-chave:</strong> nenhuma técnica pertence exclusivamente a um nível -O; o conjunto depende do compilador, versão, alvo e flags.</p>
     </div>
   </section>
 
@@ -432,9 +440,9 @@ t_1 = x_4 + <span class="tok-n">1</span>
       </div>
     </div>
     <div class="notes" hidden>
-      <p>Explique o gráfico do CS:APP: cada barra é uma versão do benchmark <em>combine</em> no Intel Core i7 Haswell, medida em ciclos por elemento (CPE). Quanto menor, melhor.</p>
-      <p>Mostre os limites físicos: a linha tracejada em 5,00 CPE é o limite de latência da multiplicação de ponto flutuante; a pontilhada em 0,50 é o limite de vazão. Um único acumulador não quebra a dependência serial. O loop unrolling 2×1 reduz desvios, mas ainda dá 5,01 CPE.</p>
-      <p>Com múltiplos acumuladores independentes (2×2 e depois 10×10), o código quebra a cadeia e chega a 2,51 e 0,52 CPE. Exagerar para 20×20 estoura os registradores arquiteturais: ocorre register spilling para a pilha e o custo sobe para 1,58 CPE. Em ponto flutuante estrito, o compilador não pode reassociar reduções sozinho; isso precisa ser guiado pelo programador.</p>
+      <p><strong>Objetivo do slide (≈60 s):</strong> mostrar que, depois do middle-end, o back-end precisa lidar com registradores, latência e vazão.</p>
+<ul><li><strong>CPE:</strong> ciclos por elemento; menor é melhor. O gráfico do CS:APP usa o benchmark combine no Intel Core i7 Haswell.</li><li><strong>Limite de latência:</strong> 5,00 CPE para multiplicação de ponto flutuante; um único acumulador fica preso à cadeia de dependência.</li><li><strong>ILP:</strong> loop unroll 2×1 apenas reduz desvios e continua em 5,01 CPE; com acumuladores independentes (2×2, 10×10) o custo cai para 2,51 e 0,52 CPE, perto do limite de vazão (0,50).</li><li><strong>Register spilling:</strong> exagerar nos acumuladores (20×20) esgota os registradores arquiteturais; o compilador derrama valores na pilha e o custo sobe para 1,58 CPE.</li></ul>
+<p><strong>Observação importante:</strong> em ponto flutuante estrito, o compilador não pode reassociar reduções automaticamente por causa das regras de arredondamento; o programador precisa orientar a transformação.</p>
     </div>
   </section>
 
@@ -456,9 +464,8 @@ t_1 = x_4 + <span class="tok-n">1</span>
       <div class="card-dark" style="padding:12px 18px"><p style="margin:0; font-size:15px"><strong style="color:#fff">Cache:</strong> 0,50 vs 2,00 misses/iteração.</p></div>
     </div>
     <div class="notes" hidden>
-      <p>O painel (a) compara o código com desvio condicional (minmax1) e o estilo funcional que o compilador converte em cmov/if-conversion (minmax2). Com dados previsíveis, o ramo tradicional é mais rápido (2,50 contra 4,00 CPE). Com dados aleatórios, cada erro de predição descarta o pipeline e minmax1 salta para 13,50 CPE, enquanto cmov fica constante em 4,00.</p>
-      <p>O painel (b) mostra que a ordem dos laços na multiplicação de matrizes muda o número de faltas de cache por iteração do laço interno: kij/ikj percorre com stride 1 e tem 0,50 miss/iteração; ijk fica em 1,25; jki/kji, que acessa colunas, chega a 2,00. Todas as permutações fazem o mesmo número de operações, mas o padrão de memória muda o desempenho.</p>
-      <p>Ligue ao capítulo 5 do CS:APP: localidade de cache e previsão de desvio são tão importantes quanto escolher a flag de otimização.</p>
+      <p><strong>Objetivo do slide (≈60 s):</strong> mostrar que decisões de controle e de memória também são otimizações de interface hardware-software.</p>
+<ul><li><strong>Painel (a):</strong> minmax1 tem um <code>if</code>; com dados previsíveis custa 2,50 CPE, mas com dados aleatórios o erro de predição descarta o pipeline e sobe para 13,50 CPE.</li><li><strong>cmov / if-conversion:</strong> minmax2 é escrito de forma funcional e o compilador troca o desvio por movimento condicional; fica constante em 4,00 CPE, bom para dados imprevisíveis, mas pode avaliar ambos os operandos e criar dependências.</li><li><strong>Painel (b):</strong> em multiplicação de matrizes, a ordem dos laços muda as faltas de cache por iteração do laço interno: kij/ikj (stride 1) 0,50; ijk 1,25; jki/kji (coluna) 2,00.</li><li><strong>Conclusão:</strong> todas as permutações fazem o mesmo número de operações, mas o padrão de acesso à memória decide o desempenho.</li></ul>
     </div>
   </section>
 
@@ -500,9 +507,9 @@ t_1 = x_4 + <span class="tok-n">1</span>
       <span class="small-note" style="text-align:right">*linhas [enabled] em <code>gcc -Q --help=optimizers</code></span>
     </div>
     <div class="notes" hidden>
-      <p>Explique que as flags -O são presets de dezenas de passes e opções individuais; a documentação do GCC permite inspecionar o que está ativo com <code>gcc -Q -O2 --help=optimizers</code>. Os números 51, 93, 144, 157 e 135 são a contagem de linhas marcadas como [enabled] no GCC 16.2.1 usado no trabalho.</p>
-      <p>-O0 é o padrão sem otimização, voltado à compilação rápida e depuração. -O1 é o primeiro salto: simplificação de fluxo, folding, propagação, DCE e uso de registradores. -O2 inclui quase todas as otimizações que não trocam espaço por velocidade; desde o GCC 12 já ativa vetorização automática com modelo very-cheap. -O3 adiciona transformações agressivas em laços, como loop interchange, unroll-and-jam, peeling, distribuição/fissão de laços e loop unswitching — que podem aumentar código e tempo de compilação.</p>
-      <p>Comente os complementos: -Og mantém depuração; -Os e -Oz priorizam tamanho; -Ofast relaxa a conformidade com o padrão (no GCC liga -ffast-math e -fallow-store-data-races; no Clang está obsoleto desde a versão 19); LTO otimiza na ligação e PGO usa perfil de execução. Reforce que -O3 não é automaticamente melhor que -O2.</p>
+      <p><strong>Objetivo do slide (≈70 s):</strong> comparar os níveis -O0 a -O3 e explicar que eles são presets, não uma especificação universal.</p>
+<ul><li><strong>-O0:</strong> padrão do GCC sem otimização; compilação rápida e depuração fiel, variáveis na pilha. Não use como baseline de desempenho.</li><li><strong>-O1:</strong> ativa simplificações, folding, propagação, DCE e alocação em registradores; é o primeiro grande salto.</li><li><strong>-O2:</strong> quase todas as otimizações sem troca espaço-velocidade; inclui transformações globais, inlining moderado e, desde o GCC 12, vetorização automática com modelo very-cheap.</li><li><strong>-O3:</strong> adiciona transformações agressivas em laços (loop interchange, unroll-and-jam, peeling, distribuição/fissão, loop unswitching) e custo de vetorização dinâmico; pode inflar código e tempo de compilação.</li><li><strong>Complementos:</strong> -Og para depuração; -Os/-Oz para tamanho; -Ofast relaxa a conformidade com o padrão (GCC liga -ffast-math e -fallow-store-data-races; Clang está obsoleto desde a versão 19); LTO e PGO otimizam entre módulos e com perfil.</li></ul>
+<p><strong>Números do slide:</strong> 51, 93, 144, 157 e 135 são linhas marcadas como [enabled] em <code>gcc -Q -O&lt;nível&gt; --help=optimizers</code> no GCC 16.2.1; não são “quantidade de passes” no sentido abstrato.</p>
     </div>
   </section>
 
@@ -536,9 +543,9 @@ t_1 = x_4 + <span class="tok-n">1</span>
       <p style="margin:0; font-size:17px"><strong>-O3 não é automaticamente melhor que -O2.</strong> <strong>-march=native</strong> libera AVX2/AVX-512/FMA; <strong>-mtune=native</strong> só ajusta escalonamento.</p>
     </div>
     <div class="notes" hidden>
-      <p>Mostre que GCC e Clang/LLVM compartilham a divisão front-end, middle-end e back-end, mas têm arquiteturas internas diferentes. O GCC usa GENERIC, GIMPLE com Tree SSA e RTL; o Clang usa AST, LLVM IR e o New Pass Manager hierárquico.</p>
-      <p>Por isso, os mesmos nomes de nível -O podem habilitar conjuntos diferentes de transformações e produzir assembly distinto. O Clang descreve -O1 como intermediário entre -O0 e -O2, -O2 como nível moderado e -O3 como -O2 mais otimizações que demoram mais ou geram código maior. A flag -Ofast está obsoleta no Clang 19.</p>
-      <p>Explique a diferença entre -march=native e -mtune=native: -march libera extensões da CPU local, como AVX2, AVX-512 e FMA, podendo gerar binário incompatível com máquinas antigas; -mtune apenas ajusta o escalonamento preservando compatibilidade. No experimento do artigo, o alvo continuou x86-64 padrão, sem AVX/AVX2, e o Clang não estava instalado: foi usado apenas como contraponto documental.</p>
+      <p><strong>Objetivo do slide (≈50 s):</strong> deixar claro que GCC e Clang/LLVM têm a mesma arquitetura conceitual, mas decisões internas diferentes.</p>
+<ul><li><strong>GCC:</strong> GENERIC → GIMPLE → Tree SSA → RTL. As flags -O controlam um conjunto próprio de passes; -O2 não troca espaço por velocidade e -O3 adiciona laços agressivos.</li><li><strong>Clang/LLVM:</strong> AST → LLVM IR → New Pass Manager. O guia do Clang descreve -O1 como intermediário entre -O0 e -O2, -O2 como nível moderado e -O3 como -O2 mais otimizações que demoram mais ou geram código maior; -Ofast está obsoleto desde o Clang 19.</li><li><strong>Alvo:</strong> -march=native libera extensões da CPU local (AVX2, AVX-512, FMA) e pode gerar binário incompatível com máquinas antigas; -mtune=native apenas ajusta escalonamento preservando compatibilidade.</li></ul>
+<p><strong>No nosso trabalho:</strong> usamos GCC 16.2.1 nos experimentos e apenas a documentação do Clang como contraponto, porque o Clang não estava instalado na máquina. Sempre que possível, a turma deve repetir os testes com os dois compiladores para ver o assembly divergir.</p>
     </div>
   </section>
 
@@ -587,9 +594,9 @@ t_1 = x_4 + <span class="tok-n">1</span>
       <span class="pill solid" style="flex:none">C × Python × Rust</span>
     </div>
     <div class="notes" hidden>
-      <p>O contraste com Python mostra outro modelo: o CPython compila o código para bytecode e o executa em um laço de avaliação; a tipagem é dinâmica e a memória é gerenciada automaticamente. Não existem níveis nativos equivalentes a -O0..-O3 do GCC; a flag -O do Python tem outro significado — remove instruções assert e código condicionado a __debug__, sem escolher passes de otimização.</p>
-      <p>Rust é uma segunda linguagem de contraste, também compilada para código nativo, mas via LLVM (rustc). Ele impõe regras de ownership e borrow checker em tempo de compilação, não usa coletor de lixo e impede em código seguro várias classes de UB, como use-after-free e corridas de dados; operações de baixo nível ficam em blocos unsafe explícitos.</p>
-      <p>No Cargo, o perfil dev usa opt-level 0 e mantém debug-assertions e overflow-checks; o perfil release usa opt-level 3, desliga essas verificações e pode combinar LTO e PGO. A mensagem: C dá controle máximo e exige disciplina; Python ganha abstração e paga em runtime; Rust busca código nativo com segurança de memória por padrão.</p>
+      <p><strong>Objetivo do slide (≈60 s):</strong> contrastar C com uma linguagem interpretada (Python) e outra compilada de sistemas (Rust).</p>
+<ul><li><strong>C:</strong> compilação antecipada (AOT), binário nativo, memória manual e ponteiros, UB amplo; o programador controla explicitamente -O0..-O3, LTO, PGO e -march.</li><li><strong>Python:</strong> o CPython compila para bytecode e executa em um laço de avaliação; tipagem dinâmica e memória gerenciada automaticamente. Não existem níveis nativos equivalentes a -O0..-O3; a flag <code>-O</code> do Python apenas remove instruções <code>assert</code> e código condicionado a <code>__debug__</code>. O ganho de abstração vem com custo de runtime.</li><li><strong>Rust:</strong> compilado AOT via LLVM (rustc); regras de ownership e borrow checker verificadas em tempo de compilação, sem coletor de lixo. Em código seguro, várias classes de UB (use-after-free, corridas de dados) são bloqueadas; operações de baixo nível exigem <code>unsafe</code> explícito. O Cargo tem perfis: dev usa opt-level 0 e mantém debug-assertions/overflow-checks; release usa opt-level 3, desliga essas verificações e pode combinar LTO e PGO.</li></ul>
+<p><strong>Mensagem:</strong> cada linguagem troca controle, segurança e desempenho de forma diferente; Rust mostra que é possível ter código nativo otimizado com segurança de memória por padrão, pagando em regras de propriedade e tempo de compilação.</p>
     </div>
   </section>
 
@@ -634,9 +641,8 @@ t_1 = x_4 + <span class="tok-n">1</span>
       </div>
     </div>
     <div class="notes" hidden>
-      <p>Documente o ambiente: GCC 16.2.1, processador AMD Ryzen 7 5700U (8 núcleos, 16 threads), Bazzite com base Fedora 45 e kernel 7.3.6, cerca de 14 GiB de RAM. O alvo permaneceu x86-64 padrão, sem -march=native; por isso AVX/AVX2/FMA ficaram desabilitados e o assembly vetorial usou SSE de 128 bits. O Clang não estava instalado, então não houve medições locais com ele.</p>
-      <p>Resuma os quatro experimentos: A verificou folding, propagação e DCE em <code>computa</code>; B comparou inlining e redução de força na divisão por 10; C analisou a vetorização de <code>saxpy</code> com -S, objdump, size e -fopt-info-vec-optimized; D executou o benchmark com N = 1.000.000 floats (8 MB), aquecimento e 11 repetições cronometradas por processo, 5 processos por nível com taskset -c 0.</p>
-      <p>Explique o cuidado experimental: em cada execução o programa imprime o checksum; todos os níveis produziram 6060462.005945, validando a equivalência numérica e evitando que o compilador eliminasse o laço. O tempo de compilação foi medido em 15 compilações de bench.c para objeto e usado como mediana. Sem perf, não foi possível medir contadores de hardware.</p>
+      <p><strong>Objetivo do slide (≈55 s):</strong> documentar o ambiente e o rigor experimental para dar credibilidade aos resultados.</p>
+<ul><li><strong>Ambiente:</strong> GCC 16.2.1 20261029 (Red Hat 16.2.1-3), AMD Ryzen 7 5700U (8 núcleos/16 threads), Bazzite com base Fedora 45 e kernel 7.3.6, ~14 GiB de RAM. Alvo x86-64 padrão, sem -march=native: AVX/AVX2/FMA desabilitados e SSE de 128 bits. Clang não instalado.</li><li><strong>Experimentos A–D:</strong> A testou folding, propagação e DCE em <code>computa</code>; B comparou inlining e redução de força na divisão por 10; C observou vetorização de <code>saxpy</code> com <code>-S</code>, <code>objdump</code>, <code>size</code> e <code>-fopt-info-vec-optimized</code>; D executou o benchmark.</li><li><strong>Benchmark D:</strong> 1.000.000 de floats em dois vetores (8 MB), aquecimento + 11 repetições cronometradas com <code>clock_gettime(CLOCK_MONOTONIC)</code>; cada binário rodou 5 vezes com <code>taskset -c 0</code>, totalizando 55 medições por nível; usamos a mediana das medianas.</li><li><strong>Validação:</strong> todos os níveis imprimiram o mesmo checksum <code>6060462.005945</code>, comprovando equivalência numérica e impedindo que o compilador eliminasse o laço. Sem <code>perf</code>, não houve contadores de hardware.</li></ul>
     </div>
   </section>
 
@@ -685,9 +691,8 @@ movups %xmm1, (%rdi,%rax)  <span class="tok-c">; y[i..i+3]</span></pre>
       </div>
     </div>
     <div class="notes" hidden>
-      <p>Em <code>dce.c</code>, -O0 manteve cada variável na pilha, incluindo o cálculo de <code>d</code> que não é lido. A partir de -O1, o GCC dobrou 3*4=12, propagou b=20 e c=40, eliminou o cálculo morto e reduziu a função a <code>lea 0x28(%rdi),%eax; ret</code>; o objeto caiu de 228 bytes (-O0) para 162 (-O1) e 156 (-O2/-O3).</p>
-      <p>Em <code>div.c</code>, a divisão unsigned por 10 aparece em todos os níveis como multiplicação por 3435973837 (0xCCCCCCCD) e deslocamento de 35 bits, sem idiv. Em -O0 ainda há prólogo e acessos à pilha; em -O2 ficam apenas cinco instruções. Isso mostra que uma transformação não pertence exclusivamente a -O2: a expansão já ocorre em -O0 e os níveis superiores removem código ao redor.</p>
-      <p>Em <code>inline.c</code>, -O0 mantém a chamada a <code>quadrado</code>; a partir de -O1 o corpo é embutido e em -O3 o laço é desenrolado, aumentando o objeto de 141 para 313 bytes. Em <code>loop.c</code>, -O2 informa vetorização com vetores de 16 bytes e fator de desenrolamento 4; -O3 adiciona epílogo vetorizado de 8 bytes e fator 2. O assembly usa movups, mulps, addps e movups para processar quatro floats por iteração.</p>
+      <p><strong>Objetivo do slide (≈70 s):</strong> mostrar as transformações concretas observadas no assembly, conectando cada uma ao seu mecanismo.</p>
+<ul><li><strong>computa.c (folding + DCE):</strong> em -O0 há prólogo, variáveis na pilha e o cálculo de <code>d</code>, que não é lido. A partir de -O1 o GCC dobra 3*4=12, propaga b=20 e c=40, elimina o cálculo morto e gera <code>lea 0x28(%rdi), %eax; ret</code> (0x28 = 40). O objeto cai de 228 bytes (-O0) para 162 (-O1) e 156 (-O2/-O3).</li><li><strong>div.c (strength reduction):</strong> a divisão unsigned por 10 aparece em todos os níveis como multiplicação por 3435973837 (0xCCCCCCCD) e deslocamento de 35 bits, sem <code>idiv</code>. Em -O0 ainda há prólogo e pilha; em -O2 são cinco instruções. Isso mostra que a transformação não é exclusiva de -O2; os níveis superiores removem o código ao redor.</li><li><strong>inline.c (inlining):</strong> em -O0 há <code>call quadrado</code>; a partir de -O1 a chamada desaparece e em -O3 o laço é desenrolado, aumentando o objeto de 141 (-O2) para 313 bytes (-O3): trade-off entre custo de chamada e tamanho/ILP.</li><li><strong>loop.c (vetorização):</strong> -O2 informa vetorização com vetores de 16 bytes e fator de desenrolamento 4; -O3 acrescenta epílogo vetorizado de 8 bytes e fator 2. O assembly usa <code>movups</code>, <code>mulps</code>, <code>addps</code> e <code>movups</code> para quatro floats por iteração. O número de instruções estáticas em saxpy foi 40 (-O0), 16 (-O1), 39 (-O2) e 51 (-O3).</li></ul>
     </div>
   </section>
 
@@ -737,9 +742,9 @@ movups %xmm1, (%rdi,%rax)  <span class="tok-c">; y[i..i+3]</span></pre>
       </div>
     </div>
     <div class="notes" hidden>
-      <p>Use este slide para mostrar a transformação concreta. A função <code>computa</code> calcula a = 3*4, b = a+8, c = b*2, define d = b+100 sem usar e retorna x + c.</p>
-      <p>Clique nas abas -O0 a -O3 e leia o assembly: em -O0 o código tem prólogo, armazena cada variável na pilha e executa todas as operações, inclusive o cálculo de d. A partir de -O1 o compilador dobra as constantes, propaga os valores, elimina o cálculo morto e reduz tudo a <code>lea 0x28(%rdi), %eax; ret</code> — 0x28 é 40.</p>
-      <p>Se estiver rodando localmente com o servidor Astro, clique em “Compilar com GCC real”: a API compila o arquivo com o GCC da máquina e atualiza o assembly. No GitHub Pages (hospedagem estática, sem servidor), o botão usa o assembly real de referência do GCC 16.2.1 e avisa o modo offline — as abas continuam funcionando.</p>
+      <p><strong>Objetivo do slide (≈60 s + demo):</strong> demonstrar ao vivo a transformação de <code>computa(int x)</code> entre níveis.</p>
+<ul><li><strong>Passo a passo:</strong> mostre o código C (a=3*4, b=a+8, c=b*2, d=b+100 morto e retorno x+c). Em -O0 aponte o prólogo, o armazenamento de cada variável na pilha e o cálculo de d; nas abas -O1/-O2/-O3 mostre que sobra apenas <code>lea 0x28(%rdi), %eax; ret</code>.</li><li><strong>Conexão:</strong> 3*4 é folding; b=20 e c=40 são propagação; d nunca é usado e é removido por DCE; 0x28 é 40 em hexadecimal.</li><li><strong>Botão “Compilar com GCC real”:</strong> localmente (servidor Astro) ele chama a API e compila com o GCC da máquina, atualizando o assembly ao vivo. No GitHub Pages não há servidor GCC; o botão vira “Recompilar exemplo” e usa o assembly real de referência do GCC 16.2.1, sem erro.</li></ul>
+<p class="notes-tip">Dica de apresentação: clique em -O2, leia o assembly em voz alta e pergunte à turma por que o laço/constantes desapareceram; depois revele a explicação.</p>
     </div>
   </section>
 
@@ -789,9 +794,8 @@ movups %xmm1, (%rdi,%rax)  <span class="tok-c">; y[i..i+3]</span></pre>
       </div>
     </div>
     <div class="notes" hidden>
-      <p>Este slide executa o benchmark. O programa C usa N = 1.000.000 floats em dois vetores (8 MB), faz aquecimento e 11 repetições cronometradas com clock_gettime, reportando a mediana; o loop é <code>y[i] = a * x[i] + y[i]</code> com a = 1,0001f. Todos os níveis imprimem o mesmo checksum 6060462.005945, provando que o resultado numérico foi preservado.</p>
-      <p>Ao clicar em “Executar benchmark ao vivo”: se a apresentação estiver rodando localmente com o servidor Astro, a rota <code>/api/demo.json</code> compila o C com o GCC real da máquina, executa os quatro binários e devolve tempos, tamanho de texto e checksum. No GitHub Pages não existe servidor para rodar GCC; nesse caso o mesmo código C foi compilado para WebAssembly em -O0..-O3 e é executado no próprio navegador, atualizando as barras com os tempos medidos e sem mensagem de erro.</p>
-      <p>Nos dados do artigo com GCC 16.2.1 no Ryzen 7 5700U: -O0 3,248 ms, -O1 0,687 ms, -O2 0,636 ms e -O3 0,624 ms — cerca de 5,2 vezes mais rápido; o texto do executável cresce de 2.158 para 2.571 bytes. Explique que -O1 já dá o grande salto e -O2/-O3 adicionam vetorização e transformações mais agressivas com custo crescente.</p>
+      <p><strong>Objetivo do slide (≈70 s + demo):</strong> executar o benchmark <em>saxpy</em> de verdade e discutir os números.</p>
+<ul><li><strong>O que o programa faz:</strong> N = 1.000.000 floats em x e y (8 MB), laço <code>y[i] = a*x[i] + y[i]</code> com a = 1,0001f; aquecimento e 11 repetições cronometradas com <code>clock_gettime</code>, reportando a mediana. O checksum 6060462.005945 é idêntico nos quatro níveis.</li><li><strong>Como a demo funciona:</strong> localmente (npm run dev/preview), a API <code>/api/demo.json</code> compila com GCC real, executa os quatro binários e devolve tempos, tamanho de texto e checksum. No GitHub Pages, sem servidor, o mesmo C foi compilado para WebAssembly em -O0..-O3 e roda no navegador, atualizando as barras com os tempos medidos.</li><li><strong>Dados do artigo (GCC 16.2.1, Ryzen 7 5700U):</strong> -O0 3,248 ms; -O1 0,687 ms (4,73×); -O2 0,636 ms (5,11×); -O3 0,624 ms (5,20×). O texto do executável cresce de 2.158 para 2.571 bytes.</li><li><strong>Interpretação:</strong> -O1 já entrega o grande salto; -O2 adiciona vetorização e ganha mais; -O3 melhora pouco neste laço simples e aumenta custo. No modo WebAssembly os números diferem porque o alvo é outro, mas a tendência de queda de -O0 para níveis otimizados aparece.</li></ul>
     </div>
   </section>
 
@@ -833,9 +837,8 @@ movups %xmm1, (%rdi,%rax)  <span class="tok-c">; y[i..i+3]</span></pre>
       </div>
     </div>
     <div class="notes" hidden>
-      <p>Resuma o quadro de resultados: -O1 trouxe o maior salto, de 3,248 ms para 0,687 ms (~4,7×), com queda no tamanho do texto de 2.158 para 1.926 bytes. -O2 reduziu para 0,636 ms (5,11×), com texto de 2.533 bytes, coerente com a entrada da vetorização e o aumento de instruções em saxpy de 16 para 39.</p>
-      <p>Entre -O2 e -O3 a diferença foi pequena: 0,636 ms contra 0,624 ms (~1,9%, dentro da variação), enquanto o texto subiu para 2.571 bytes e o tempo de compilação de 48,7 para 51,1 ms. -O3 não foi expressivamente melhor neste ensaio. -Os gerou o menor texto (1.817 bytes, -15,8%) com 0,713 ms (4,56×). O tempo de compilação cresceu de 27,4 ms em -O0 para 51,1 ms em -O3 (~86%).</p>
-      <p>Discuta a Lei de Amdahl mostrada no gráfico: se uma rotina ocupa 10% do tempo, acelerá-la ao infinito reduz o tempo total em no máximo ~1,11×. Por isso é essencial medir com profilers antes de escolher flags ou reescrever código.</p>
+      <p><strong>Objetivo do slide (≈60 s):</strong> consolidar os resultados medidos e ligar com a Lei de Amdahl.</p>
+<ul><li><strong>Resumo do quadro:</strong> -O1 reduz de 3,248 para 0,687 ms (~4,7×) e diminui o texto para 1.926 bytes; -O2 vai a 0,636 ms (5,11×) com texto de 2.533 bytes; -O3 fica em 0,624 ms (5,20×) com texto de 2.571 bytes. Entre -O2 e -O3 a diferença foi ~1,9%, dentro da variação observada.</li><li><strong>Outros custos:</strong> -Os gerou o menor texto (1.817 bytes, -15,8%) com 0,713 ms (4,56×). O tempo de compilação subiu de 27,4 ms (-O0) para 51,1 ms (-O3), ~86% a mais.</li><li><strong>Lei de Amdahl:</strong> o gráfico mostra S(k,α) = 1 / ((1-α) + α/k). Se uma rotina ocupa apenas 10% do tempo, acelerá-la ao infinito reduz o tempo total em no máximo ~1,11×. Por isso, primeiro meça com profiler para descobrir onde está o gargalo real; depois escolha flags ou reescreva o trecho crítico.</li><li><strong>Limitações:</strong> uma máquina, um compilador, um microbenchmark; sem contadores de hardware; Clang não testado localmente.</li></ul>
     </div>
   </section>
 
@@ -868,9 +871,9 @@ movups %xmm1, (%rdi,%rax)  <span class="tok-c">; y[i..i+3]</span></pre>
       <span class="pill solid">Código claro + medição</span>
     </div>
     <div class="notes" hidden>
-      <p>Feche respondendo à pergunta central: o compilador C transforma o programa em IR, constrói CFG e SSA, executa análises de fluxo de dados e aplica transformações guiadas por modelos de custo antes de selecionar instruções e alocar registradores. GCC e Clang/LLVM compartilham a arquitetura conceitual, mas diferem em IR, passes e heurísticas; -O0 a -O3 não são especificação universal.</p>
-      <p>Retome os achados experimentais: dobramento, propagação e DCE reduziram computa a lea/ret; inlining removeu chamadas e desenrolamento aumentou o código em -O3; a divisão por constante virou multiplicação e shift; -O2/-O3 vetorizaram saxpy com vetores de 16 bytes; o tempo mediano caiu de 3,248 ms para 0,624 ms (~5,2×), com texto de 2.158 para 2.571 bytes.</p>
-      <p>Conclua que -O1 foi o principal divisor de águas, -O2 deu o melhor equilíbrio no caso testado e -O3 trouxe ganho marginal com custo adicional. Mencione as limitações (sem Clang local, sem contadores de hardware, um microbenchmark) e trabalhos futuros: repetir com Clang, -march=native, LTO, PGO, -Ofast e ferramentas como perf e Valgrind.</p>
+      <p><strong>Objetivo do slide (≈50 s):</strong> fechar com as três ideias que a turma deve levar.</p>
+<ul><li><strong>Semântica:</strong> o compilador só transforma o que consegue provar seguro dentro do contrato de C; IRs, CFG e SSA são a base das provas, e UB/restrict/volatile definem os limites.</li><li><strong>Níveis:</strong> -O1 traz o primeiro grande ganho; -O2 equilibra desempenho e custo; -O3 pode ajudar em laços numéricos, mas infla código e compilação; -Os/-Oz sacrificam velocidade por tamanho. -O3 não é automaticamente melhor que -O2.</li><li><strong>Hardware:</strong> registradores, ILP, SIMD, cache e predição de desvios interagem com o assembly gerado.</li><li><strong>Resultado do estudo:</strong> no saxpy, -O3 foi 5,2× mais rápido que -O0, com +19,1% de texto e +86% de tempo de compilação. A conclusão prática é: código claro, entender o compilador e medir com profilers antes de micro-otimizar.</li></ul>
+<p class="notes-tip">Transição para o encerramento: agradeça e abra espaço para perguntas; mantenha os slides 8, 14 e 18 à mão para responder sobre caso real, linguagens e demo.</p>
     </div>
   </section>
 
@@ -923,8 +926,9 @@ movups %xmm1, (%rdi,%rax)  <span class="tok-c">; y[i..i+3]</span></pre>
       </aside>
     </div>
     <div class="notes" hidden>
-      <p>Encerre agradecendo ao IFAL — Campus Maceió, ao curso de Sistemas de Informação, ao professor Leonardo Fernandes e aos colegas. Lembre que o trabalho foi baseado no mini artigo do grupo, que reúne a fundamentação, os experimentos com GCC 16.2.1 e as referências oficiais listadas no slide.</p>
-      <p>Abra para perguntas. Caso perguntem sobre o caso real, retome CVE-2009-1897 e a flag -fno-delete-null-pointer-checks; sobre linguagens, destaque a diferença de -O em C e Python e o modelo de segurança do Rust com unsafe explícito; sobre a demo, explique que localmente o GCC real roda via API e no Pages o benchmark roda no navegador.</p>
+      <p><strong>Objetivo do slide (≈30 s + perguntas):</strong> encerrar formalmente, creditar as fontes e agradecer.</p>
+<ul><li><strong>Agradecimentos:</strong> ao IFAL — Campus Maceió, ao curso de Bacharelado em Sistemas de Informação, ao professor Leonardo Fernandes e aos colegas pela discussão e apoio.</li><li><strong>Referências:</strong> todas as fontes usadas estão no mini artigo e neste slide — documentação oficial do GCC, Clang/LLVM, ISO/IEC 9899:2011, CS:APP (Bryant e O’Hallaron), Cytron et al., NVD/Red Hat, Python, Rust/Cargo e Popescu e Lopes (PLDI 2025). Os links são clicáveis.</li><li><strong>Perguntas frequentes:</strong> “por que -O3 não foi muito melhor?” → o saxpy já vetoriza em -O2 e ganha pouco com transformações extras, que aumentam código; “o caso real se aplica hoje?” → sim, por isso o kernel usa -fno-delete-null-pointer-checks e boas práticas evitam UB; “por que Rust?” → mostra que é possível ter código nativo otimizado com segurança de memória por padrão, usando unsafe só quando necessário.</li><li><strong>Demo:</strong> reforce que localmente a demo usa GCC real via API; no site estático do Pages o mesmo C roda em WebAssembly no navegador.</li></ul>
+<p class="notes-tip">Finalize com um convite: “Se quiserem ver o assembly do código de vocês, podemos abrir o Compiler Explorer ou rodar a API local da apresentação.”</p>
     </div>
   </section>
 </DeckLayout>

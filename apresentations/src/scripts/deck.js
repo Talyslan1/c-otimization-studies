@@ -14,20 +14,22 @@ const notesBody = document.getElementById('notesBody');
 const notesTitle = document.getElementById('notesTitle');
 const notesBtn = document.getElementById('notesBtn');
 const notesClose = document.getElementById('notesClose');
+const footerLabel = document.getElementById('footerLabel');
 let current = -1;
-const NOTES_H = 210;
+const FOOTER_H = 64;
+const NOTES_H = 280;
 
 /* ---------- fit the 1600×900 stage into the viewport ---------- */
 function fitStage() {
   const notesH = document.body.classList.contains('notes-open') ? NOTES_H : 0;
-  const availH = Math.max(120, window.innerHeight - notesH);
+  const availH = Math.max(120, window.innerHeight - FOOTER_H - notesH);
   const scale = Math.min(window.innerWidth / 1600, availH / 900);
   document.documentElement.style.setProperty('--scale', String(scale));
 }
 window.addEventListener('resize', fitStage);
 fitStage();
 
-/* ---------- speaker notes ---------- */
+/* ---------- speaker notes (closed by default; opens only when clicked) ---------- */
 function renderNotes() {
   const slide = slides[current];
   if (!slide || !notesBody) return;
@@ -35,19 +37,24 @@ function renderNotes() {
   notesBody.innerHTML = notes ? notes.innerHTML : '';
   notesBody.scrollTop = 0;
   if (notesTitle) notesTitle.textContent = slide.dataset.label || '';
+  if (footerLabel) footerLabel.textContent = slide.dataset.label || '';
 }
 
 function toggleNotes(force) {
   const open = typeof force === 'boolean' ? force : !document.body.classList.contains('notes-open');
   document.body.classList.toggle('notes-open', open);
   notesDrawer?.classList.toggle('closed', !open);
-  if (notesBtn) notesBtn.classList.toggle('active', open);
+  notesDrawer?.setAttribute('aria-hidden', open ? 'false' : 'true');
+  if (notesBtn) {
+    notesBtn.classList.toggle('active', open);
+    notesBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    notesBtn.setAttribute('aria-label', open ? 'Fechar notas do apresentador' : 'Abrir notas do apresentador');
+  }
   fitStage();
   window.setTimeout(fitStage, 320);
 }
 notesBtn?.addEventListener('click', () => toggleNotes());
 notesClose?.addEventListener('click', () => toggleNotes(false));
-if (!document.body.classList.contains('notes-open')) notesDrawer?.classList.add('closed');
 
 /* ---------- slides / navigation ---------- */
 slides.forEach((slide, i) => {
@@ -110,6 +117,11 @@ window.addEventListener('keydown', (e) => {
   } else if (e.key.toLowerCase() === 'n') {
     e.preventDefault();
     toggleNotes();
+  } else if (e.key === 'Escape') {
+    if (document.body.classList.contains('notes-open')) {
+      e.preventDefault();
+      toggleNotes(false);
+    }
   }
 });
 

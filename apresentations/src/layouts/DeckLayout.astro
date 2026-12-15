@@ -23,7 +23,7 @@ const { title = 'Otimização em Compiladores C — Apresentação' } = Astro.pr
     <link rel="icon" type="image/png" href="./images/ifal-logo.png" />
     <title>{title}</title>
   </head>
-  <body class="notes-open">
+  <body>
     <div class="backdrop" aria-hidden="true">
       <div class="glow glow-a"></div>
       <div class="glow glow-b"></div>
@@ -66,27 +66,37 @@ const { title = 'Otimização em Compiladores C — Apresentação' } = Astro.pr
       </div>
     </main>
 
-    <div class="hud" aria-label="Navegação da apresentação">
-      <div class="hud-progress"><span id="progressBar"></span></div>
-      <div class="hud-row">
-        <div class="hud-hint">← → navegar · <strong>F</strong> tela cheia · <strong>N</strong> notas</div>
+    <section class="notes-drawer closed" id="notesDrawer" aria-label="Notas do apresentador" aria-hidden="true">
+      <div class="notes-head">
+        <div class="notes-head-left">
+          <span class="notes-eyebrow">Notas do apresentador</span>
+          <span class="notes-title" id="notesTitle">Capa</span>
+        </div>
+        <button class="notes-close" id="notesClose" type="button">Fechar <kbd>N</kbd></button>
+      </div>
+      <div class="notes-body" id="notesBody"></div>
+    </section>
+
+    <footer class="footer" aria-label="Rodapé da apresentação">
+      <div class="footer-row">
+        <div class="footer-left">
+          <span class="footer-brand">Otimização em Compiladores C</span>
+          <span class="footer-sep">/</span>
+          <span class="footer-label" id="footerLabel">Capa</span>
+        </div>
         <div class="dot-nav" id="dotNav" aria-label="Ir para slide"></div>
-        <div class="hud-controls">
-          <button class="nav-btn" id="notesBtn" type="button" aria-label="Mostrar ou ocultar notas do apresentador" title="Notas do apresentador (N)">N</button>
+        <div class="footer-right">
+          <button class="notes-toggle" id="notesBtn" type="button" aria-label="Abrir notas do apresentador" aria-expanded="false" title="Abrir notas do apresentador (N)">
+            <span class="notes-toggle-icon">▤</span> Notas <kbd>N</kbd>
+          </button>
+          <span class="footer-divider"></span>
           <button class="nav-btn" id="prevBtn" type="button" aria-label="Slide anterior" title="Anterior">←</button>
           <span class="slide-counter" id="slideCounter">01 / 21</span>
           <button class="nav-btn" id="nextBtn" type="button" aria-label="Próximo slide" title="Próximo">→</button>
         </div>
       </div>
-    </div>
-
-    <section class="notes-drawer" id="notesDrawer" aria-label="Notas do apresentador">
-      <div class="notes-head">
-        <span>Notas do apresentador <span class="notes-title" id="notesTitle">Capa</span></span>
-        <button class="notes-close" id="notesClose" type="button">Ocultar [N]</button>
-      </div>
-      <div class="notes-body" id="notesBody"></div>
-    </section>
+      <div class="footer-progress" role="progressbar" aria-label="Progresso da apresentação"><span id="progressBar"></span></div>
+    </footer>
 
     <script>
       import '../scripts/deck.js';
