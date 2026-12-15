@@ -457,7 +457,7 @@ async function applyBrowserBenchmark() {
   const o3 = res.levels.find((l) => l.level === '-O3');
   const speed = o0 && o3 ? (o0.medianMs / o3.medianMs).toFixed(2).replace('.', ',') : '—';
   if (liveSpeedup) liveSpeedup.textContent = `${speed}×`;
-  if (liveMeta) liveMeta.innerHTML = `N = 1.000.000 floats<br>${usedWasm ? 'C compilado para WebAssembly' : 'modo navegador · sem servidor GCC'}`;
+  if (liveMeta) liveMeta.innerHTML = `N = 1.000.000 números reais<br>${usedWasm ? 'C compilado para WebAssembly' : 'modo navegador · sem servidor GCC'}`;
   if (benchSource) benchSource.textContent = usedWasm ? 'executado no navegador · WebAssembly' : 'executado no navegador · JS';
   const cs = document.querySelector('.bench-checksum .ok');
   if (cs) cs.textContent = res.checksum;
