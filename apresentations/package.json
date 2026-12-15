@@ -1,0 +1,18 @@
+{
+  "name": "otimizacao-compiladores-c-deck",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev --host 127.0.0.1",
+    "build": "astro build",
+    "preview": "node ./dist/server/entry.mjs",
+    "start": "node ./dist/server/entry.mjs"
+  },
+  "dependencies": {
+    "@astrojs/node": "^11.2.0",
+    "@fontsource/jetbrains-mono": "^5.3.1",
+    "@fontsource/poppins": "^5.3.1",
+    "astro": "^7.5.1"
+  }
+}

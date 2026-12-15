@@ -1,0 +1,927 @@
+---
+export const prerender = true;
+import DeckLayout from '../layouts/DeckLayout.astro';
+---
+
+<DeckLayout title="Otimização em Compiladores C — Apresentação">
+  <!-- 1 · CAPA -->
+  <section class="slide slide-cover" data-label="Capa">
+    <div class="cover-top reveal" style="--d:60ms">
+      <div class="cover-brand">
+        <div class="logo-card">
+          <img src="./images/ifal-logo.png" alt="Instituto Federal de Alagoas" />
+        </div>
+        <div class="cover-inst">
+          <strong>Instituto Federal de Alagoas</strong>
+          Campus Maceió · Sistemas de Informação
+        </div>
+      </div>
+      <div class="cover-year">
+        Seminário acadêmico<br />Linguagem de Programação · 2026
+      </div>
+    </div>
+
+    <div class="cover-body">
+      <div>
+        <div class="kicker reveal" style="--d:160ms">Estrutura das otimizações de compiladores em C</div>
+        <h1 class="cover-title reveal" style="--d:240ms">
+          Otimização em<br /><span class="outline">Compiladores C</span>
+        </h1>
+        <p class="cover-subtitle reveal" style="--d:340ms">
+          Como o compilador transforma seu programa<br /><strong>(-O0 a -O3)</strong>
+        </p>
+        <div class="cover-pills reveal" style="--d:440ms">
+          <span class="pill blue">GCC 16.2.1</span>
+          <span class="pill">IRs · CFG · SSA</span>
+          <span class="pill">x86-64</span>
+          <span class="pill">Benchmark real</span>
+        </div>
+      </div>
+
+      <aside class="cover-authors reveal" style="--d:520ms">
+        <span class="eyebrow">Apresentação</span>
+        <div class="author-list">
+          <span>José Humberto</span>
+          <span>Miguel Ferreira Laurentino</span>
+          <span>Talyslan Cauan Pimentel Canabarro</span>
+        </div>
+        <div class="cover-meta">
+          Bacharelado em Sistemas de Informação<br />
+          Professor: <strong>Leonardo Fernandes</strong><br />
+          IFAL — Campus Maceió · 2026
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- 2 · PROBLEMA / OBJETIVO -->
+  <section class="slide" data-label="Problema e objetivo">
+    <div class="slide-top">
+      <span class="kicker">Introdução</span>
+      <img class="top-logo" src="./images/ifal-logo.png" alt="IFAL" />
+    </div>
+    <h2 class="slide-title reveal">O que o compilador faz com o seu C?</h2>
+    <p class="lead reveal" style="--d:100ms">
+      Um compilador C não é um tradutor literal: ele converte o programa em representações intermediárias,
+      analisa fluxo e dependências, aplica dezenas de <em>passes</em> e só então gera código para a arquitetura de destino.
+    </p>
+    <div class="slide-body">
+      <div class="grid-3 reveal" style="--d:180ms">
+        <article class="card-light">
+          <h3>Pergunta central</h3>
+          <div class="rule"></div>
+          <p><strong>Como um compilador C moderno estrutura e executa otimizações?</strong> Qual é a diferença real entre <strong>-O0, -O1, -O2 e -O3?</strong></p>
+        </article>
+        <article class="card-light">
+          <h3>Objetivo</h3>
+          <div class="rule"></div>
+          <p>Explicar o <strong>pipeline</strong>, as IRs, o CFG e a forma <strong>SSA</strong>; comparar níveis <strong>-O</strong> no GCC com contraponto Clang/LLVM; demonstrar efeitos com experimentos reproduzíveis.</p>
+        </article>
+        <article class="card-dark">
+          <span class="icon-badge">⌁</span>
+          <h3 style="margin-top:14px">Rota do trabalho</h3>
+          <p style="margin:0; font-size:16px; line-height:1.45; color:#b7c6e4">
+            Fundamentos → níveis de otimização → metodologia com <strong style="color:#fff">GCC 16.2.1</strong> → resultados medidos → discussão e conclusão.
+          </p>
+        </article>
+      </div>
+      <div class="stat-row reveal" style="--d:280ms; margin-top:20px">
+        <div class="stat-card">
+          <div class="stat-value blue">5,2×</div>
+          <div class="stat-label">redução de tempo no benchmark <em>saxpy</em> (-O0 → -O3)</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value">3,248 → 0,624</div>
+          <div class="stat-label">milissegundos no tempo mediano (GCC 16.2.1)</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value">2.158 → 2.571</div>
+          <div class="stat-label">bytes de texto do executável: mais velocidade, mais código</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 · PIPELINE -->
+  <section class="slide" data-label="Pipeline de compilação">
+    <div class="slide-top">
+      <span class="kicker">Fundamentos · pipeline</span>
+      <img class="top-logo" src="./images/ifal-logo.png" alt="IFAL" />
+    </div>
+    <h2 class="slide-title sm reveal">Do arquivo <span class="grad">.c</span> ao executável</h2>
+    <div class="two-col wide-left" style="flex:1; min-height:0">
+      <div class="stack reveal" style="--d:100ms">
+        <p style="margin:0 0 2px; font-size:20px; line-height:1.45; color:#c9d5ee">
+          O GCC passa por <strong>GENERIC → GIMPLE → RTL</strong>; o Clang/LLVM usa <strong>AST → LLVM IR</strong>.
+          O <em>middle-end</em> otimiza de forma independente da CPU; o <em>back-end</em> adapta ao hardware.
+        </p>
+        <div class="step-list">
+          <div class="step-item">
+            <span class="step-num">01</span>
+            <div><h4>Pré-processador</h4><p>Expande <code>#include</code> e <code>#define</code> antes da análise.</p></div>
+          </div>
+          <div class="step-item">
+            <span class="step-num">02</span>
+            <div><h4>Front-end</h4><p>Análise léxica, sintática e semântica; tipos, escopos e AST.</p></div>
+          </div>
+          <div class="step-item">
+            <span class="step-num">03</span>
+            <div><h4>Middle-end</h4><p>IRs, CFG, SSA, análise de fluxo de dados e passes de otimização.</p></div>
+          </div>
+          <div class="step-item">
+            <span class="step-num">04</span>
+            <div><h4>Back-end + assembler/linker</h4><p>Seleção de instruções, registradores, <em>assembly</em>, objeto e ligação.</p></div>
+          </div>
+        </div>
+        <p class="small-note" style="margin-top:4px">Baseado em Bryant e O’Hallaron (2016) e na documentação oficial do GCC e do LLVM.</p>
+      </div>
+      <div class="media-card reveal" style="--d:220ms">
+        <div class="media-frame" style="display:flex; justify-content:center; background:#fff">
+          <img src="./images/pipeline-compilador-gcc-llvm.png" alt="Arquitetura interna de compiladores C: front-end, middle-end e back-end em GCC e Clang/LLVM" style="max-height:548px; width:auto; max-width:100%" />
+        </div>
+        <div class="media-caption">Figura 1 · Arquitetura interna de compiladores C: GCC × Clang/LLVM. Fonte: artigo (GCC, 2026; LLVM, 2026).</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4 · IRs GCC x CLANG -->
+  <section class="slide" data-label="IRs: GCC × Clang/LLVM">
+    <div class="slide-top">
+      <span class="kicker">Fundamentos · representações intermediárias</span>
+      <img class="top-logo" src="./images/ifal-logo.png" alt="IFAL" />
+    </div>
+    <h2 class="slide-title sm reveal">Três IRs no GCC, uma IR SSA no LLVM</h2>
+    <p class="lead reveal" style="--d:90ms; margin-bottom:18px">
+      A <strong>IR</strong> (representação intermediária) expõe fluxo de controle, operações, tipos e dependências sem depender da CPU —
+      é isso que permite analisar e provar propriedades antes de transformar o código.
+    </p>
+    <div class="grid-2" style="flex:1; min-height:0">
+      <article class="card-light reveal" style="--d:160ms; display:flex; flex-direction:column">
+        <span class="eyebrow" style="color:#123363">GCC (GNU Compiler Collection)</span>
+        <h3 style="margin-top:10px">GENERIC → GIMPLE → RTL</h3>
+        <div class="rule"></div>
+        <p><strong>GIMPLE</strong> é uma representação de três endereços: expressões viram tuplas de até três operandos, exceto chamadas de função.</p>
+        <p><strong>Tree SSA</strong> executa análises e otimizações sobre GIMPLE; <strong>RTL</strong> (<em>Register Transfer Language</em>) é a IR de baixo nível usada no <em>back-end</em>.</p>
+        <div class="level-row" style="margin-top:auto; padding-top:14px">
+          <span class="level-chip">GENERIC</span><span class="arrow-line">→</span>
+          <span class="level-chip">GIMPLE</span><span class="arrow-line">→</span>
+          <span class="level-chip">Tree SSA</span><span class="arrow-line">→</span>
+          <span class="level-chip">RTL</span>
+        </div>
+      </article>
+      <article class="card-dark reveal" style="--d:240ms; display:flex; flex-direction:column">
+        <span class="eyebrow">Clang / LLVM</span>
+        <h3 style="margin-top:10px">AST → LLVM IR (SSA)</h3>
+        <div class="rule" style="height:1px; background:rgba(150,185,255,.18); margin:14px 0 16px"></div>
+        <p>A <strong>LLVM IR</strong> é tipada, de baixo nível e nativamente em forma <strong>SSA</strong> (Static Single Assignment). O Clang experimenta o <strong>ClangIR (CIR)</strong>, camada baseada em <strong>MLIR</strong> (Multi-Level Intermediate Representation) entre AST e LLVM IR.</p>
+        <p>O <strong>New Pass Manager</strong> organiza passes em <strong>Module → CGSCC → Function → Loop</strong>, com análises em cache e <em>PreservedAnalyses</em>.</p>
+        <div class="level-row" style="margin-top:auto; padding-top:14px">
+          <span class="level-chip">AST</span><span class="arrow-line">→</span>
+          <span class="level-chip">CIR / MLIR</span><span class="arrow-line">→</span>
+          <span class="level-chip">LLVM IR</span>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <!-- 5 · CFG + FLUXO DE DADOS -->
+  <section class="slide" data-label="CFG e fluxo de dados">
+    <div class="slide-top">
+      <span class="kicker">Fundamentos · análise de fluxo</span>
+      <img class="top-logo" src="./images/ifal-logo.png" alt="IFAL" />
+    </div>
+    <h2 class="slide-title sm reveal">CFG, dominância e fluxo de dados</h2>
+    <div class="two-col" style="flex:1; min-height:0; gap:30px">
+      <div class="stack reveal" style="--d:100ms">
+        <div class="cfg-diagram">
+          <div class="cfg-row">
+            <div class="cfg-node dark">BB0 · entrada<small>x_1 = 10; cond?</small></div>
+          </div>
+          <div class="cfg-row"><span class="cfg-edge">↙</span><span class="cfg-edge">↘</span></div>
+          <div class="cfg-row">
+            <div class="cfg-node">BB1 · then<small>x_2 = a + 5</small></div>
+            <div class="cfg-node">BB2 · else<small>x_3 = a * 2</small></div>
+          </div>
+          <div class="cfg-row"><span class="cfg-arrow-down">↘&nbsp;&nbsp;↙</span></div>
+          <div class="cfg-row">
+            <div class="cfg-node dark">BB3 · merge<small>x_4 = PHI(x_2, x_3)</small></div>
+          </div>
+          <div class="cfg-note">A domina B se todo caminho até B passa por A · aresta B → A com A dominando B = laço natural</div>
+        </div>
+        <p class="small-note" style="margin:0 2px">O CFG é a base para dominância, detecção de laços e posicionamento de nós φ (Cytron <em>et al.</em>, 1991).</p>
+      </div>
+      <div class="stack reveal" style="--d:220ms">
+        <div class="card-light" style="padding:24px 26px">
+          <h4 style="margin-bottom:6px">Análise de fluxo de dados</h4>
+          <p style="margin:0 0 8px">Cada bloco resume seu efeito com <strong>GEN</strong> (fatos gerados) e <strong>KILL</strong> (invalidados). Análises <em>forward</em> combinam IN a partir de OUT dos predecessores; <em>backward</em>, o inverso.</p>
+          <div class="formula-card" style="min-height:104px; padding:12px 16px">
+            <img src="./images/formula-fluxo-dados.png" alt="OUT[B] = GEN[B] união (IN[B] menos KILL[B])" />
+          </div>
+          <p style="margin:12px 0 0; font-size:16.5px"><strong>may</strong> = união (∪) · <strong>must</strong> = interseção (∩) · exemplos: definições alcançantes, variáveis vivas, expressões disponíveis e muito ocupadas.</p>
+        </div>
+        <div class="card-dark" style="padding:18px 22px">
+          <p style="margin:0; font-size:16px; line-height:1.45; color:#c2d0ec"><strong style="color:#fff">Equação 1</strong> · atualização de saída em análise <em>forward</em>: <span style="font-family:'JetBrains Mono',monospace; color:#b9d4ff">OUT[B] = GEN[B] ∪ (IN[B] − KILL[B])</span>.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6 · SSA -->
+  <section class="slide" data-label="Forma SSA e funções φ">
+    <div class="slide-top">
+      <span class="kicker">Fundamentos · forma SSA</span>
+      <img class="top-logo" src="./images/ifal-logo.png" alt="IFAL" />
+    </div>
+    <h2 class="slide-title sm reveal">SSA: uma definição para cada nome</h2>
+    <p class="lead reveal" style="--d:90ms; margin-bottom:14px">
+      Na forma <strong>SSA</strong> (Static Single Assignment), cada variável recebe exatamente uma atribuição estática.
+      Quando ramos convergem, um nó <strong>φ (PHI)</strong> escolhe a versão conforme o predecessor executado.
+    </p>
+    <div class="grid-2 reveal" style="--d:170ms; gap:22px">
+      <div class="code-card">
+        <div class="code-bar"><span><span class="code-dots"><i></i><i></i><i></i></span>C original · calcula.c</span><span>linguagem C</span></div>
+        <pre class="xs"><span class="tok-t">int</span> <span class="tok-f">calcula</span>(<span class="tok-t">int</span> cond, <span class="tok-t">int</span> a) &#123;
+    <span class="tok-t">int</span> x = <span class="tok-n">10</span>;
+    <span class="tok-k">if</span> (cond) &#123; x = a + <span class="tok-n">5</span>; &#125; <span class="tok-k">else</span> &#123; x = a * <span class="tok-n">2</span>; &#125;
+    <span class="tok-k">return</span> x + <span class="tok-n">1</span>;
+&#125;</pre>
+      </div>
+      <div class="code-card">
+        <div class="code-bar"><span><span class="code-dots"><i></i><i></i><i></i></span>Forma SSA conceitual</span><span>GIMPLE / LLVM IR</span></div>
+        <pre class="xs"><span class="tok-c">; BB0 (entrada)</span>
+x_1 = <span class="tok-n">10</span>
+<span class="tok-k">if</span> (cond_0 != <span class="tok-n">0</span>) <span class="tok-k">goto</span> BB1 <span class="tok-k">else</span> BB2
+<span class="tok-c">; BB1 (then)</span> x_2 = a_0 + <span class="tok-n">5</span>; <span class="tok-k">goto</span> BB3
+<span class="tok-c">; BB2 (else)</span> x_3 = a_0 * <span class="tok-n">2</span>; <span class="tok-k">goto</span> BB3
+<span class="tok-c">; BB3 (merge - fronteira de dominância)</span>
+x_4 = <span class="tok-f">PHI</span>([x_2, BB1], [x_3, BB2])
+t_1 = x_4 + <span class="tok-n">1</span>
+<span class="tok-k">return</span> t_1</pre>
+      </div>
+    </div>
+    <div class="grid-3 reveal" style="--d:260ms; margin-top:18px">
+      <div class="card-dark" style="padding:16px 20px">
+        <h4 style="font-size:19px">DCE trivial</h4>
+        <p style="margin:0; font-size:15.5px">Lista de usos vazia → eliminação direta de código morto.</p>
+      </div>
+      <div class="card-dark" style="padding:16px 20px">
+        <h4 style="font-size:19px">Def-use esparso</h4>
+        <p style="margin:0; font-size:15.5px">Uma definição por nome: propagação e CSE mais baratas.</p>
+      </div>
+      <div class="card-dark" style="padding:16px 20px">
+        <h4 style="font-size:19px">Out-of-SSA</h4>
+        <p style="margin:0; font-size:15.5px">Nós φ viram cópias nos predecessores, eliminadas por coalescência.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7 · LIMITES SEMÂNTICOS / UB -->
+  <section class="slide" data-label="Semântica e comportamento indefinido">
+    <div class="slide-top">
+      <span class="kicker">Fundamentos · limites semânticos</span>
+      <img class="top-logo" src="./images/ifal-logo.png" alt="IFAL" />
+    </div>
+    <h2 class="slide-title sm reveal">O compilador só prova o que o C permite</h2>
+    <div class="two-col wide-right" style="flex:1; min-height:0">
+      <div class="stack reveal" style="--d:110ms">
+        <div class="card-light" style="padding:18px 22px">
+          <h4 style="font-size:21px; margin-bottom:4px">Máquina abstrata</h4>
+          <p style="font-size:15.5px; margin:0">O padrão permite omitir expressões sem uso se não houver efeitos necessários — incluindo acessos a <code>volatile</code> (ISO/IEC, 2011).</p>
+        </div>
+        <div class="card-light" style="padding:18px 22px">
+          <h4 style="font-size:21px; margin-bottom:4px">Comportamento indefinido (UB)</h4>
+          <p style="font-size:15.5px; margin:0">Overflow com sinal, acesso fora de vetor, ponteiro inválido: o otimizador pode assumir que UB não ocorre e remover verificações.</p>
+        </div>
+        <div class="card-dark" style="padding:16px 20px">
+          <p style="margin:0 0 6px; font-size:15px"><strong style="color:#fff">restrict</strong> → promessa de não sobreposição; violar é UB, respeitar libera recargas e vetorização.</p>
+          <p style="margin:0; font-size:15px"><strong style="color:#fff">volatile</strong> → preserva acessos externos; não substitui sincronização nem operações atômicas.</p>
+        </div>
+      </div>
+      <div class="media-card reveal" style="--d:220ms">
+        <div class="media-frame">
+          <img src="./images/otimizacoes-ub-pldi.png" alt="Gráfico: impacto de desativar otimizações baseadas em UB no LLVM/Clang" />
+        </div>
+        <div class="media-caption">Figura 2 · Popescu e Lopes (PLDI 2025, Tabela 3): ganhos moderados ao explorar UB; <strong>LTO</strong> recupera parte das perdas (ex.: simdjson −13%).</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CASO REAL -->
+  <section class="slide" data-label="Caso real · CVE-2009-1897">
+    <div class="slide-top">
+      <span class="kicker">Caso real · segurança e otimização</span>
+      <img class="top-logo" src="./images/ifal-logo.png" alt="IFAL" />
+    </div>
+    <h2 class="slide-title sm reveal">Quando o UB vira vulnerabilidade</h2>
+    <div class="two-col wide-left" style="flex:1; min-height:0">
+      <div class="stack reveal" style="--d:110ms">
+        <div class="code-card">
+          <div class="code-bar"><span><span class="code-dots"><i></i><i></i><i></i></span>drivers/net/tun.c · trecho simplificado</span><span>Linux 2.6.30</span></div>
+          <pre class="xs"><span class="tok-t">unsigned int</span> <span class="tok-f">tun_chr_poll</span>(<span class="tok-t">struct</span> file *file, poll_table *wait) &#123;
+    <span class="tok-t">struct</span> tun_file *tfile = file-&gt;private_data;
+    <span class="tok-t">struct</span> tun_struct *tun = __tun_get(tfile);
+    <span class="tok-t">struct</span> sock *sk = tun-&gt;sk;   <span class="tok-c">/* desreferencia tun */</span>
+    <span class="tok-k">if</span> (!tun)                    <span class="tok-c">/* GCC -O2 remove */</span>
+        <span class="tok-k">return</span> POLLERR;
+    <span class="tok-k">return</span> <span class="tok-n">0</span>;
+&#125;</pre>
+        </div>
+        <div class="card-dark" style="padding:16px 20px">
+          <p style="margin:0; font-size:15.5px; line-height:1.45; color:#c4d1eb">
+            O teste <code>if (!tun)</code> é tratado como código morto porque a desreferência anterior já seria <strong style="color:#fff">comportamento indefinido</strong> se <code>tun</code> fosse nulo.
+          </p>
+        </div>
+        <div class="card-light" style="padding:18px 22px">
+          <p style="margin:0; font-size:15.5px"><strong>Lição:</strong> o compilador não “quebra” o programa — ele explora um contrato violado. Verifique o ponteiro <strong>antes</strong> da desreferência ou desabilite a otimização específica.</p>
+        </div>
+      </div>
+      <div class="stack reveal" style="--d:220ms">
+        <div class="card-light" style="padding:20px 24px">
+          <span class="eyebrow" style="color:#123363">2009 · Linux 2.6.30 / 2.6.30.1</span>
+          <h3 style="margin:8px 0 6px; font-size:28px">Driver TUN/TAP</h3>
+          <p style="margin:0; font-size:16.5px">Em <code>tun_chr_poll</code>, o ponteiro <code>tun</code> era desreferenciado antes do teste <code>if (!tun)</code>; o GCC em <code>-O2</code> removeu a verificação posterior.</p>
+        </div>
+        <div class="stat-row">
+          <div class="stat-card">
+            <div class="stat-value" style="font-size:26px">CVE-2009-1897</div>
+            <div class="stat-label">falha de segurança no kernel Linux</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" style="font-size:26px">CVSS 6,9</div>
+            <div class="stat-label">escalação local de privilégios com página zero mapeável</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" style="font-size:22px">-fno-delete-<br />null-pointer-checks</div>
+            <div class="stat-label">mitigação adotada no build do kernel</div>
+          </div>
+        </div>
+        <div class="card-dark" style="padding:16px 20px">
+          <p style="margin:0; font-size:15px; line-height:1.45; color:#bfcbe7">O caso é citado no artigo como exemplo real dos limites semânticos de C (NVD, 2026; RED HAT, 2019).</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8 · TÉCNICAS -->
+  <section class="slide" data-label="Técnicas de otimização">
+    <div class="slide-top">
+      <span class="kicker">Técnicas · middle-end</span>
+      <img class="top-logo" src="./images/ifal-logo.png" alt="IFAL" />
+    </div>
+    <h2 class="slide-title sm reveal">O que o compilador já otimiza</h2>
+    <div class="grid-3 reveal" style="--d:120ms; flex:1; min-height:0; align-content:start">
+      <article class="card-dark" style="padding:20px 22px">
+        <span class="icon-badge">∑</span>
+        <h4 style="margin-top:12px; font-size:21px">Folding + propagação</h4>
+        <p style="font-size:15.5px; margin:0">Avalia <code>3 * 4 → 12</code> e substitui variáveis por constantes conhecidas.</p>
+      </article>
+      <article class="card-dark" style="padding:20px 22px">
+        <span class="icon-badge">⌫</span>
+        <h4 style="margin-top:12px; font-size:21px">DCE + dead store</h4>
+        <p style="font-size:15.5px; margin:0">Remove código sem uso e escritas sobrescritas antes de qualquer leitura.</p>
+      </article>
+      <article class="card-dark" style="padding:20px 22px">
+        <span class="icon-badge">≡</span>
+        <h4 style="margin-top:12px; font-size:21px">CSE + cópias</h4>
+        <p style="font-size:15.5px; margin:0">Evita recalcular expressões disponíveis e elimina cópias <code>a = b</code>.</p>
+      </article>
+      <article class="card-dark" style="padding:20px 22px">
+        <span class="icon-badge">÷</span>
+        <h4 style="margin-top:12px; font-size:21px">Strength reduction</h4>
+        <p style="font-size:15.5px; margin:0">Troca operações custosas: <code>x / 10</code> vira multiplicação por <code>0xCCCCCCCD</code> + deslocamento.</p>
+      </article>
+      <article class="card-dark" style="padding:20px 22px">
+        <span class="icon-badge">↻</span>
+        <h4 style="margin-top:12px; font-size:21px">Laços e indução</h4>
+        <p style="font-size:15.5px; margin:0">LICM move invariantes para fora do laço; otimização de indução simplifica contadores e endereços.</p>
+      </article>
+      <article class="card-dark" style="padding:20px 22px">
+        <span class="icon-badge">⇄</span>
+        <h4 style="margin-top:12px; font-size:21px">Interprocedural</h4>
+        <p style="font-size:15.5px; margin:0"><em>Inlining</em>, TCO em cauda (pilha O(1)), LTO entre módulos e PGO com perfil de execução.</p>
+      </article>
+    </div>
+    <div class="card-light reveal" style="--d:300ms; margin-top:16px; padding:16px 22px">
+      <p style="margin:0; font-size:16.5px"><strong>Nenhuma técnica pertence exclusivamente a um nível -O.</strong> O conjunto depende do compilador, da versão, do alvo e das <em>flags</em> usadas (GCC, 2026; Clang, 2026).</p>
+    </div>
+  </section>
+
+  <!-- 9 · BACK-END / ILP -->
+  <section class="slide" data-label="Back-end, ILP e registradores">
+    <div class="slide-top">
+      <span class="kicker">Técnicas · back-end e ILP</span>
+      <img class="top-logo" src="./images/ifal-logo.png" alt="IFAL" />
+    </div>
+    <h2 class="slide-title sm reveal">Back-end, ILP e registradores</h2>
+    <div class="two-col wide-right" style="flex:1; min-height:0">
+      <div class="stack reveal" style="--d:120ms">
+        <p style="margin:0; font-size:19px; line-height:1.45; color:#cfd9f0">
+          Em reduções sobre <em>arrays</em>, o custo é medido em <strong>CPE</strong> (Cycles Per Element). Um único acumulador fica preso à latência;
+          múltiplos acumuladores independentes quebram a dependência.
+        </p>
+        <div class="card-light" style="padding:20px 22px">
+          <h4 style="font-size:20px; margin-bottom:4px">Limite de latência → limite de vazão</h4>
+          <p style="font-size:16px; margin:0"><strong>5,01 → 2,51 → 0,52 CPE</strong> com ILP. Exagerar (20×20) esgota registradores e provoca <em>register spilling</em>: <strong>1,58 CPE</strong>.</p>
+        </div>
+        <div class="card-dark" style="padding:16px 20px">
+          <p style="margin:0; font-size:15.5px">Em ponto flutuante estrito, o compilador não reassocia reduções automaticamente (BRYANT; O’HALLARON, 2016).</p>
+        </div>
+      </div>
+      <div class="media-card reveal" style="--d:220ms; justify-content:center">
+        <div class="media-frame">
+          <img src="./images/ilp-cpe-register-spilling.png" alt="Gráfico de CPE e register spilling em versões do benchmark combine" />
+        </div>
+        <div class="media-caption">Figura 3 · CPE em versões de <em>combine</em> — Intel Core i7 Haswell. Dados de Bryant e O’Hallaron (2016, cap. 5).</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 10 · CACHE / CMOV -->
+  <section class="slide" data-label="Memória, cmov e cache">
+    <div class="slide-top">
+      <span class="kicker">Técnicas · microarquitetura</span>
+      <img class="top-logo" src="./images/ifal-logo.png" alt="IFAL" />
+    </div>
+    <h2 class="slide-title sm reveal">Memória e desvios também custam caro</h2>
+    <div class="media-card reveal" style="--d:150ms; flex:1; min-height:0; justify-content:center">
+      <div class="media-frame" style="display:flex; justify-content:center; align-items:center; padding:8px 0">
+        <img src="./images/cmov-cache-localidade.png" alt="Gráfico de cmov, if-conversion e faltas de cache em permutações de laços" style="width:auto; height:388px; max-width:100%; object-fit:contain" />
+      </div>
+    </div>
+    <div class="grid-3 reveal" style="--d:280ms; margin-top:14px">
+      <div class="card-dark" style="padding:14px 18px">
+        <p style="margin:0; font-size:15.5px"><strong style="color:#fff">Dados aleatórios:</strong> ramo 13,50 CPE vs <em>cmov</em> 4,00 CPE.</p>
+      </div>
+      <div class="card-dark" style="padding:14px 18px">
+        <p style="margin:0; font-size:15.5px"><strong style="color:#fff">Dados previsíveis:</strong> ramo 2,50 CPE vence o <em>cmov</em> (4,00).</p>
+      </div>
+      <div class="card-dark" style="padding:14px 18px">
+        <p style="margin:0; font-size:15.5px"><strong style="color:#fff">Cache:</strong> kij/ikj 0,50 miss/iter vs jki/kji 2,00 miss/iter.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 11 · NÍVEIS -O -->
+  <section class="slide" data-label="Níveis -O0 a -O3">
+    <div class="slide-top">
+      <span class="kicker">Níveis de otimização · GCC 16.2.1</span>
+      <img class="top-logo" src="./images/ifal-logo.png" alt="IFAL" />
+    </div>
+    <h2 class="slide-title sm reveal">-O0, -O1, -O2 e -O3: o que muda?</h2>
+    <p class="lead reveal" style="--d:90ms; margin-bottom:16px">
+      As <em>flags</em> <strong>-O</strong> são presets de passes e opções — <strong>não</strong> uma especificação universal entre compiladores.
+    </p>
+    <div class="grid-4 reveal" style="--d:160ms; flex:1; min-height:0">
+      <article class="o-card dark-o">
+        <div class="o-head"><span class="o-level">-O0</span><span class="o-count">51 opções*</span></div>
+        <p>Sem otimização na prática: maioria dos passes desabilitada, variáveis na pilha, compilação rápida e código literal.</p>
+        <div class="o-tag">Depuração · não é base de desempenho</div>
+      </article>
+      <article class="o-card dark-o">
+        <div class="o-head"><span class="o-level">-O1</span><span class="o-count">93 opções*</span></div>
+        <p>Simplificação, folding, propagação, remoção de código morto e uso de registradores.</p>
+        <div class="o-tag">Primeiro grande salto sobre -O0</div>
+      </article>
+      <article class="o-card card-light" style="border-radius:var(--radius-lg)">
+        <div class="o-head"><span class="o-level">-O2</span><span class="o-count">144 opções*</span></div>
+        <p>Quase todas as otimizações sem troca espaço-velocidade; transformações globais, <em>inlining</em> moderado e vetorização conservadora desde o GCC 12.</p>
+        <div class="o-tag" style="color:#123363"><strong>Bom equilíbrio geral</strong></div>
+      </article>
+      <article class="o-card card-light" style="border-radius:var(--radius-lg)">
+        <div class="o-head"><span class="o-level">-O3</span><span class="o-count">157 opções*</span></div>
+        <p>-O2 + transformações agressivas: <em>loop interchange</em>, <em>unroll-and-jam</em>, <em>peeling</em>, distribuição/fissão de laços, <em>unswitching</em>.</p>
+        <div class="o-tag" style="color:#123363">Pode inflar código; medir sempre</div>
+      </article>
+    </div>
+    <div class="reveal" style="--d:280ms; display:flex; align-items:center; justify-content:space-between; gap:16px; margin-top:16px">
+      <div class="level-row">
+        <span class="pill">-Og</span>
+        <span class="pill">-Os <span style="color:#8fb7ff">135*</span></span>
+        <span class="pill">-Oz</span>
+        <span class="pill yellow">-Ofast</span>
+        <span class="pill blue">LTO</span>
+        <span class="pill blue">PGO</span>
+      </div>
+      <span class="small-note" style="text-align:right">*linhas [enabled] em <code>gcc -Q -O&lt;nível&gt; --help=optimizers</code></span>
+    </div>
+  </section>
+
+  <!-- 12 · GCC x CLANG / COMPLEMENTOS -->
+  <section class="slide" data-label="GCC × Clang/LLVM">
+    <div class="slide-top">
+      <span class="kicker">Compiladores · GCC × Clang/LLVM</span>
+      <img class="top-logo" src="./images/ifal-logo.png" alt="IFAL" />
+    </div>
+    <h2 class="slide-title sm reveal">Mesma ideia, decisões diferentes</h2>
+    <div class="grid-2 reveal" style="--d:130ms; gap:22px">
+      <article class="card-light" style="padding:22px 26px">
+        <h4 style="font-size:24px">GCC</h4>
+        <p style="font-size:16px; margin:0 0 8px">GENERIC → GIMPLE → Tree SSA → RTL. Flags descrevem passes específicos; <strong>-O2</strong> liga tudo de -O1 e acrescenta otimizações globais; <strong>-O3</strong> adiciona transformações agressivas.</p>
+        <p style="font-size:16px; margin:0"><strong>-Os / -Oz</strong> priorizam tamanho; <strong>-Ofast</strong> relaxa conformidade estrita com o padrão (ex.: <code>-ffast-math</code>).</p>
+      </article>
+      <article class="card-dark" style="padding:22px 26px">
+        <h4 style="font-size:24px">Clang / LLVM</h4>
+        <p style="font-size:16px; margin:0 0 8px">AST → LLVM IR → New Pass Manager (Module → CGSCC → Function → Loop). <strong>-O1</strong> fica entre -O0 e -O2; <strong>-O3</strong> ativa otimizações mais lentas ou que podem gerar código maior.</p>
+        <p style="font-size:16px; margin:0"><strong>-Ofast</strong> está obsoleto desde o Clang 19. <strong>LTO</strong> e <strong>PGO</strong> otimizam entre módulos e com perfil de execução.</p>
+      </article>
+    </div>
+    <div class="card-light reveal" style="--d:240ms; margin-top:18px; padding:18px 24px; display:flex; align-items:center; gap:18px">
+      <span style="font-size:30px; font-weight:800; letter-spacing:-.04em">!</span>
+      <p style="margin:0; font-size:18px"><strong>-O3 não é automaticamente melhor que -O2</strong>: o resultado depende da carga e deve ser medido. <strong>-march=native</strong> libera extensões da CPU local (AVX2, AVX-512, FMA); <strong>-mtune=native</strong> só ajusta escalonamento preservando compatibilidade.</p>
+    </div>
+    <div class="reveal" style="--d:320ms; margin-top:12px; display:flex; gap:10px; flex-wrap:wrap">
+      <span class="pill">-Og: depuração</span>
+      <span class="pill">-Os / -Oz: tamanho</span>
+      <span class="pill">-Ofast: relaxa padrão</span>
+      <span class="pill blue">LTO: IR até a ligação</span>
+      <span class="pill blue">PGO: perfil de execução</span>
+    </div>
+  </section>
+
+  <!-- CONTRASTE C × PYTHON × RUST -->
+  <section class="slide" data-label="Contraste · C × Python × Rust">
+    <div class="slide-top">
+      <span class="kicker">Contraste · linguagens de programação</span>
+      <img class="top-logo" src="./images/ifal-logo.png" alt="IFAL" />
+    </div>
+    <h2 class="slide-title sm reveal">C, Python e Rust: três modelos</h2>
+    <p class="lead reveal" style="--d:90ms; margin-bottom:16px">
+      A mesma tarefa pode ser escrita em modelos distintos de execução, memória e otimização — cada um troca controle, segurança e desempenho de forma diferente.
+    </p>
+    <div class="grid-3 reveal" style="--d:150ms; flex:1; min-height:0; gap:18px">
+      <article class="card-dark" style="padding:22px 22px; display:flex; flex-direction:column">
+        <span class="eyebrow">Sistemas · controle explícito</span>
+        <h3 style="font-size:38px; margin:8px 0 10px">C</h3>
+        <ul style="font-size:15.5px; line-height:1.46; margin:0; padding-left:18px">
+          <li><strong>Compilação AOT</strong> com GCC/Clang gera binário nativo.</li>
+          <li>Memória manual (<code>malloc/free</code>), ponteiros e <strong>UB amplo</strong>.</li>
+          <li>Otimização explícita: <strong>-O0 a -O3</strong>, LTO, PGO e <em>-march</em>.</li>
+          <li>Máximo controle sobre o hardware e máxima responsabilidade.</li>
+        </ul>
+        <div class="demo-badge" style="margin-top:auto; align-self:flex-start">GCC 16.2.1 · benchmark 5,2×</div>
+      </article>
+      <article class="card-light" style="padding:22px 22px; display:flex; flex-direction:column">
+        <span class="eyebrow" style="color:#123363">Alto nível · interpretada</span>
+        <h3 style="font-size:38px; margin:8px 0 10px">Python</h3>
+        <ul style="font-size:15.5px; line-height:1.46; margin:0; padding-left:18px">
+          <li>CPython compila para <strong>bytecode</strong> e executa em um laço de avaliação.</li>
+          <li>Tipagem dinâmica e memória gerenciada automaticamente.</li>
+          <li><strong>-O</strong> no Python remove <code>assert</code> e <code>__debug__</code> — não escolhe passes como no C.</li>
+          <li>Portabilidade e segurança de alto nível com custo de <em>runtime</em>.</li>
+        </ul>
+        <div class="demo-badge" style="margin-top:auto; align-self:flex-start; color:#123363; background:rgba(255,255,255,.48); border-color:rgba(10,40,90,.25)">-O ≠ otimização nativa</div>
+      </article>
+      <article class="card-dark" style="padding:22px 22px; display:flex; flex-direction:column">
+        <span class="eyebrow">Sistemas · segurança por padrão</span>
+        <h3 style="font-size:38px; margin:8px 0 10px">Rust</h3>
+        <ul style="font-size:15.5px; line-height:1.46; margin:0; padding-left:18px">
+          <li>Compilação AOT via <strong>LLVM (rustc)</strong> para código nativo.</li>
+          <li><strong>Ownership</strong> e <em>borrow checker</em>: sem GC e várias classes de UB bloqueadas em código seguro.</li>
+          <li><strong>unsafe</strong> explícito para ponteiros crus e FFI.</li>
+          <li>Cargo: <em>dev</em> <code>opt-level 0</code>; <em>release</em> <code>opt-level 3</code>, LTO e PGO.</li>
+        </ul>
+        <div class="demo-badge" style="margin-top:auto; align-self:flex-start">nativo + segurança</div>
+      </article>
+    </div>
+    <div class="card-light reveal" style="--d:290ms; margin-top:16px; padding:16px 22px; display:flex; align-items:center; justify-content:space-between; gap:18px">
+      <p style="margin:0; font-size:16.5px"><strong>Resumo:</strong> C dá controle máximo e exige disciplina; Python prioriza abstração e paga em <em>runtime</em>; Rust busca código nativo com segurança de memória por padrão — delimitando onde o <code>unsafe</code> é necessário.</p>
+      <span class="pill solid" style="flex:none">C × Python × Rust</span>
+    </div>
+  </section>
+
+  <!-- 13 · METODOLOGIA -->
+  <section class="slide" data-label="Metodologia experimental">
+    <div class="slide-top">
+      <span class="kicker">Metodologia experimental</span>
+      <img class="top-logo" src="./images/ifal-logo.png" alt="IFAL" />
+    </div>
+    <h2 class="slide-title sm reveal">Como testamos</h2>
+    <div class="two-col" style="flex:1; min-height:0">
+      <div class="stack reveal" style="--d:110ms">
+        <div class="card-dark" style="padding:20px 22px">
+          <span class="eyebrow">Ambiente</span>
+          <h4 style="margin:8px 0 10px; font-size:22px">GCC 16.2.1 · x86-64</h4>
+          <ul style="font-size:15.5px; line-height:1.45; margin:0; padding-left:18px">
+            <li><strong>CPU:</strong> AMD Ryzen 7 5700U (8 núcleos / 16 threads)</li>
+            <li><strong>Sistema:</strong> Bazzite (base Fedora 45), kernel 7.3.6</li>
+            <li><strong>Memória:</strong> ~14 GiB</li>
+            <li><strong>Alvo:</strong> x86-64 padrão, sem <code>-march=native</code> (AVX/AVX2/FMA desabilitados; SSE de 128 bits)</li>
+            <li><strong>Clang:</strong> não instalado — sem medições locais</li>
+          </ul>
+        </div>
+        <div class="card-light" style="padding:16px 20px">
+          <p style="margin:0; font-size:15.5px"><strong>Flags:</strong> <code>-std=c11 -Wall -Wextra -O0/-O1/-O2/-O3</code>; <strong>-Os</strong> como complemento.</p>
+        </div>
+      </div>
+      <div class="stack reveal" style="--d:220ms">
+        <div class="card-light" style="padding:20px 24px">
+          <span class="eyebrow" style="color:#123363">Experimentos</span>
+          <h4 style="margin:8px 0 6px">A · B · C · D</h4>
+          <p style="margin:0; font-size:15.5px"><strong>A:</strong> folding, propagação e DCE. <strong>B:</strong> <em>inlining</em> e divisão por constante (redução de força). <strong>C:</strong> vetorização com <code>-S</code>, <code>objdump</code>, <code>size</code> e <code>-fopt-info-vec-optimized</code>. <strong>D:</strong> benchmark <em>saxpy</em>.</p>
+        </div>
+        <div class="card-dark" style="padding:18px 22px">
+          <h4 style="font-size:20px; margin:0 0 6px">Benchmark D</h4>
+          <p style="margin:0; font-size:15.5px; line-height:1.45"><strong>N = 1.000.000</strong> floats (8 MB) · aquecimento + <strong>11 repetições</strong> · 5 processos por nível com <code>taskset -c 0</code> · mediana das medianas · <strong>checksum idêntico 6060462.005945</strong> em todos os níveis.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 14 · RESULTADOS ASSEMBLY -->
+  <section class="slide" data-label="Resultados no assembly">
+    <div class="slide-top">
+      <span class="kicker">Resultados · transformações observadas</span>
+      <img class="top-logo" src="./images/ifal-logo.png" alt="IFAL" />
+    </div>
+    <h2 class="slide-title sm reveal">O que apareceu no assembly</h2>
+    <div class="grid-2 reveal" style="--d:130ms; flex:1; min-height:0; gap:18px">
+      <div class="code-card">
+        <div class="code-bar"><span><span class="code-dots"><i></i><i></i><i></i></span>computa.c · -O0 → -O2</span><span>folding + DCE</span></div>
+        <pre class="sm"><span class="tok-c">; -O0: pilha e cálculos literais</span>
+movl   $<span class="tok-n">0xc</span>,-<span class="tok-n">0x4</span>(%rbp)   <span class="tok-c">; a = 12</span>
+add    $<span class="tok-n">0x8</span>,%eax            <span class="tok-c">; b = 20</span>
+add    %eax,%eax            <span class="tok-c">; c = 40</span>
+...
+<span class="tok-c">; -O2 / -O3: tudo vira uma instrução</span>
+lea    <span class="tok-n">0x28</span>(%rdi),%eax       <span class="tok-c">; x + 40</span>
+ret</pre>
+      </div>
+      <div class="code-card">
+        <div class="code-bar"><span><span class="code-dots"><i></i><i></i><i></i></span>div.c · redução de força</span><span>GCC 16.2.1</span></div>
+        <pre class="sm"><span class="tok-c">; x / 10 em todos os níveis:</span>
+movl   $<span class="tok-n">3435973837</span>,%edx  <span class="tok-c">; 0xCCCCCCCD</span>
+imulq  %rdx,%rax
+shrq   $<span class="tok-n">35</span>,%rax
+<span class="tok-c">; -O2: apenas 5 instruções no total</span>
+<span class="tok-c">; -O0 ainda tem prólogo + pilha</span></pre>
+      </div>
+      <div class="code-card">
+        <div class="code-bar"><span><span class="code-dots"><i></i><i></i><i></i></span>inline.c · inlining</span><span>tamanho do objeto</span></div>
+        <pre class="sm"><span class="tok-c">; -O0: call quadrado</span>
+<span class="tok-c">; -O1+: chamada embutida no laço</span>
+<span class="tok-c">; -O3: laço desenrolado</span>
+141 bytes (-O2) → 313 bytes (-O3)
+<span class="tok-c">; sacrifica tamanho para ganhar ILP</span></pre>
+      </div>
+      <div class="code-card">
+        <div class="code-bar"><span><span class="code-dots"><i></i><i></i><i></i></span>loop.c · saxpy vetorizado</span><span>-O2 / -O3</span></div>
+        <pre class="sm"><span class="tok-c">; -O2: vetores de 16 bytes, unroll 4</span>
+<span class="tok-c">; -O3: + epílogo 8 bytes, unroll 2</span>
+movups (%rsi,%rax), %xmm1  <span class="tok-c">; x[i..i+3]</span>
+mulps  %xmm2, %xmm1
+addps  %xmm4, %xmm1
+movups %xmm1, (%rdi,%rax)  <span class="tok-c">; y[i..i+3]</span></pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- 15 · DEMO 1 -->
+  <section class="slide" data-label="Demo ao vivo · do C ao assembly">
+    <div class="slide-top">
+      <span class="kicker">Demo ao vivo · 1 de 2</span>
+      <img class="top-logo" src="./images/ifal-logo.png" alt="IFAL" />
+    </div>
+    <h2 class="slide-title sm reveal">Veja o compilador mudar o código</h2>
+    <div class="demo-shell reveal" style="--d:120ms">
+      <div class="demo-left">
+        <div class="demo-toolbar">
+          <div class="tabs" id="levelTabs" role="tablist" aria-label="Nível de otimização">
+            <button class="tab active" type="button" role="tab" aria-selected="true" data-level="O0">-O0</button>
+            <button class="tab" type="button" role="tab" aria-selected="false" data-level="O1">-O1</button>
+            <button class="tab" type="button" role="tab" aria-selected="false" data-level="O2">-O2</button>
+            <button class="tab" type="button" role="tab" aria-selected="false" data-level="O3">-O3</button>
+          </div>
+          <button class="btn ghost" id="compileBtn1" type="button">⚡ Compilar com GCC real</button>
+        </div>
+        <div class="code-card" style="flex:1; min-height:0">
+          <div class="code-bar"><span><span class="code-dots"><i></i><i></i><i></i></span>dce.c · computa(int x)</span><span>entrada</span></div>
+          <pre class="sm"><span class="tok-t">int</span> <span class="tok-f">computa</span>(<span class="tok-t">int</span> x) &#123;
+    <span class="tok-t">int</span> a = <span class="tok-n">3</span> * <span class="tok-n">4</span>;
+    <span class="tok-t">int</span> b = a + <span class="tok-n">8</span>;
+    <span class="tok-t">int</span> c = b * <span class="tok-n">2</span>;
+    <span class="tok-t">int</span> d = b + <span class="tok-n">100</span>; <span class="tok-c">/* morto */</span>
+    <span class="tok-k">return</span> x + c;
+&#125;</pre>
+        </div>
+        <div class="demo-status" id="status1"><span class="dot"></span><span>Pronto: escolha um nível e compare o assembly.</span></div>
+        <div class="asm-meta">
+          <span class="demo-badge">a = 12 → b = 20 → c = 40</span>
+          <span class="demo-badge">0x28 = 40</span>
+          <span class="demo-badge">DCE remove d</span>
+        </div>
+      </div>
+      <div class="demo-right">
+        <div class="code-card asm-panel" style="flex:1; min-height:0">
+          <div class="code-bar"><span><span class="code-dots"><i></i><i></i><i></i></span>Assembly gerado · computa</span><span id="asmLevelLabel">-O0</span></div>
+          <pre id="asmPanel" class="sm"></pre>
+        </div>
+        <div class="card-dark" style="padding:15px 20px">
+          <p style="margin:0; font-size:15px; line-height:1.45; color:#c5d2ed">
+            <strong style="color:#fff">O que observar:</strong> em <strong>-O0</strong> cada variável vive na pilha; a partir de <strong>-O1</strong> o compilador dobra constantes, elimina o cálculo morto e reduz tudo a <em>lea + ret</em>.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 16 · DEMO 2 -->
+  <section class="slide" data-label="Demo ao vivo · benchmark">
+    <div class="slide-top">
+      <span class="kicker">Demo ao vivo · 2 de 2</span>
+      <img class="top-logo" src="./images/ifal-logo.png" alt="IFAL" />
+    </div>
+    <h2 class="slide-title sm reveal">Benchmark executando de verdade</h2>
+    <div class="two-col wide-right reveal" style="--d:120ms">
+      <div class="stack">
+        <div class="card-light" style="padding:22px 24px">
+          <span class="eyebrow" style="color:#123363">Execução</span>
+          <h3 style="margin:8px 0 6px; font-size:28px">saxpy ao vivo</h3>
+          <p style="margin:0 0 14px; font-size:16px">Clique para compilar e executar o mesmo benchmark do artigo com o <strong>GCC da máquina</strong> que está servindo a apresentação.</p>
+          <button class="btn pulse" id="runBtn" type="button">▶ Executar benchmark com GCC</button>
+          <div class="demo-status" id="status2" style="margin-top:12px; color:#123363"><span class="dot"></span><span>Pronto: valores de referência do artigo (GCC 16.2.1).</span></div>
+        </div>
+        <div class="code-card" style="flex:1; min-height:0">
+          <div class="code-bar"><span><span class="code-dots"><i></i><i></i><i></i></span>loop.c · núcleo do laço</span><span>C</span></div>
+          <pre class="xs"><span class="tok-t">void</span> <span class="tok-f">saxpy</span>(<span class="tok-t">float</span> *<span class="tok-k">restrict</span> y, <span class="tok-t">const float</span> *<span class="tok-k">restrict</span> x,
+           <span class="tok-t">float</span> a, <span class="tok-t">int</span> n) &#123;
+    <span class="tok-k">for</span> (<span class="tok-t">int</span> i = <span class="tok-n">0</span>; i &lt; n; i++)
+        y[i] = a * x[i] + y[i];
+&#125;</pre>
+        </div>
+      </div>
+      <div class="stack">
+        <div class="card-dark bench-hero" style="padding:18px 24px">
+          <div><div class="bench-speedup" id="liveSpeedup">5,20×</div><small>aceleração medida -O0 → -O3</small></div>
+          <div class="bench-meta" id="liveMeta">N = 1.000.000 floats<br />tempo mediano · 5 processos</div>
+        </div>
+        <div class="card-dark" style="padding:20px 24px; flex:1; display:flex; flex-direction:column">
+          <div class="bench-rows" id="benchRows">
+            <div class="bench-row" data-level="O0">
+              <span class="bench-level">-O0</span>
+              <div class="bench-track"><div class="bench-fill" style="width:100%"></div></div>
+              <span class="bench-value">3,248 ms</span>
+            </div>
+            <div class="bench-row" data-level="O1">
+              <span class="bench-level">-O1</span>
+              <div class="bench-track"><div class="bench-fill" style="width:21.2%"></div></div>
+              <span class="bench-value">0,687 ms</span>
+            </div>
+            <div class="bench-row" data-level="O2">
+              <span class="bench-level">-O2</span>
+              <div class="bench-track"><div class="bench-fill" style="width:19.6%"></div></div>
+              <span class="bench-value">0,636 ms</span>
+            </div>
+            <div class="bench-row fast" data-level="O3">
+              <span class="bench-level">-O3</span>
+              <div class="bench-track"><div class="bench-fill" style="width:19.2%"></div></div>
+              <span class="bench-value">0,624 ms</span>
+            </div>
+          </div>
+          <div class="bench-checksum">
+            <span>checksum: <span class="ok">6060462.005945</span></span>
+            <span id="benchSource">referência do artigo</span>
+          </div>
+        </div>
+        <div class="live-note" style="max-width:none; text-align:left">
+          A API local compila com o GCC da máquina e executa de verdade. Se a API não estiver disponível, o painel mantém os valores medidos do artigo e avisa.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 17 · RESULTADOS / DISCUSSÃO -->
+  <section class="slide" data-label="Resultados e discussão">
+    <div class="slide-top">
+      <span class="kicker">Resultados &amp; discussão</span>
+      <img class="top-logo" src="./images/ifal-logo.png" alt="IFAL" />
+    </div>
+    <h2 class="slide-title sm reveal">Os números do benchmark</h2>
+    <div class="two-col wide-left" style="flex:1; min-height:0">
+      <div class="stack reveal" style="--d:110ms">
+        <div class="card-light" style="padding:18px 24px; display:flex; align-items:center; justify-content:space-between; gap:18px">
+          <div>
+            <div class="big-number"><span>5,2×</span></div>
+            <p style="margin:4px 0 0; font-size:16px"><strong>3,248 ms → 0,624 ms</strong> (-O0 → -O3)</p>
+          </div>
+          <div style="text-align:right; font-size:14px; line-height:1.5; color:#123363">
+            <strong>3,248</strong> ms -O0<br />
+            <strong>0,687</strong> ms -O1 · 4,73×<br />
+            <strong>0,636</strong> ms -O2 · 5,11×<br />
+            <strong>0,624</strong> ms -O3 · 5,20×
+          </div>
+        </div>
+        <div class="result-grid" style="flex:none">
+          <div class="result-card">
+            <span class="r-label">-O1 → -O2</span>
+            <span class="r-value" style="font-size:27px">0,687 → 0,636 ms</span>
+            <span class="r-text">Vetorização e salto de 4,73× para 5,11×.</span>
+          </div>
+          <div class="result-card">
+            <span class="r-label">-O2 → -O3</span>
+            <span class="r-value" style="font-size:27px">~1,9% menor</span>
+            <span class="r-text">Ganho marginal; texto 2.533 → 2.571 bytes e compilação 48,7 → 51,1 ms.</span>
+          </div>
+          <div class="result-card">
+            <span class="r-label">-Os</span>
+            <span class="r-value" style="font-size:27px">1.817 bytes</span>
+            <span class="r-text">Menor texto (-15,8%) com 0,713 ms (4,56× vs. -O0).</span>
+          </div>
+          <div class="result-card">
+            <span class="r-label">Tempo de compilação</span>
+            <span class="r-value" style="font-size:27px">27,4 → 51,1 ms</span>
+            <span class="r-text">~86% a mais de -O0 para -O3 neste arquivo pequeno.</span>
+          </div>
+        </div>
+      </div>
+      <div class="media-card reveal" style="--d:230ms; justify-content:center">
+        <div class="media-frame">
+          <img src="./images/lei-amdahl-grafico.png" alt="Gráfico da Lei de Amdahl" />
+        </div>
+        <div class="media-caption" style="margin-top:8px">Figura 5 · Lei de Amdahl: o ganho global é limitado pela fração do tempo otimizada.</div>
+        <div class="card-dark" style="margin-top:10px; padding:14px 18px">
+          <p style="margin:0; font-size:14.5px; line-height:1.4; color:#c1d0ec">Acelerar um trecho que ocupa <strong style="color:#fff">10%</strong> do tempo não supera <strong style="color:#fff">~1,11×</strong> no programa inteiro. Por isso: <strong style="color:#fff">medir antes de otimizar</strong>.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 18 · CONCLUSÃO -->
+  <section class="slide" data-label="Conclusão">
+    <div class="slide-top">
+      <span class="kicker">Conclusão</span>
+      <img class="top-logo" src="./images/ifal-logo.png" alt="IFAL" />
+    </div>
+    <h2 class="slide-title sm reveal">O que levar daqui</h2>
+    <div class="conclusion-grid reveal" style="--d:130ms">
+      <article class="conclusion-card card-light">
+        <span class="eyebrow" style="color:#123363">01 · Semântica</span>
+        <div class="big-word">Provar antes de transformar</div>
+        <p>IRs, CFG, fluxo de dados e SSA dão ao compilador as provas necessárias; <strong>UB</strong>, <strong>restrict</strong> e <strong>volatile</strong> definem os limites do que ele pode mudar.</p>
+      </article>
+      <article class="conclusion-card card-light">
+        <span class="eyebrow" style="color:#123363">02 · Níveis</span>
+        <div class="big-word">Medir, não presumir</div>
+        <p><strong>-O1</strong> já dá o grande salto; <strong>-O2</strong> equilibra vetorização e custo; <strong>-O3</strong> é agressivo e pode só inflar código; <strong>-Os/-Oz</strong> priorizam tamanho.</p>
+      </article>
+      <article class="conclusion-card card-dark">
+        <span class="eyebrow">03 · Hardware</span>
+        <div class="big-word">A máquina importa</div>
+        <p>Registradores, ILP, SIMD, cache e predição de desvios explicam por que o assembly gerado precisa ser lido e medido — não apenas compilado.</p>
+      </article>
+    </div>
+    <div class="card-dark reveal" style="--d:270ms; margin-top:18px; padding:16px 22px; display:flex; align-items:center; justify-content:space-between; gap:18px">
+      <p style="margin:0; font-size:17px; color:#d3def5"><strong style="color:#fff">Resumo do estudo:</strong> no <em>saxpy</em>, -O3 foi <strong style="color:#fff">5,2× mais rápido</strong> que -O0, com +19,1% de texto e +86% de tempo de compilação.</p>
+      <span class="pill solid">Código claro + medição</span>
+    </div>
+  </section>
+
+  <!-- 19 · REFERÊNCIAS & AGRADECIMENTOS -->
+  <section class="slide" data-label="Referências e agradecimentos">
+    <div class="slide-top">
+      <span class="kicker">Encerramento</span>
+      <img class="top-logo" src="./images/ifal-logo.png" alt="IFAL" />
+    </div>
+    <h2 class="slide-title sm reveal" style="margin-bottom:12px">Referências &amp; Agradecimentos</h2>
+    <div class="refs-layout reveal" style="--d:120ms">
+      <div class="refs-panel">
+        <div class="refs-head">
+          <span class="eyebrow">Referências do mini artigo</span>
+          <span class="small-note">ABNT · acesso em 15 dez. 2026</span>
+        </div>
+        <div class="refs-columns">
+          <p class="ref-item">BRYANT, R. E.; O’HALLARON, D. R. <strong>Computer Systems: A Programmer’s Perspective</strong>. 3. ed. Boston: Pearson, 2016. <a href="https://csapp.cs.cmu.edu/3e/home.html" target="_blank" rel="noopener">csapp.cs.cmu.edu/3e/home.html</a></p>
+          <p class="ref-item">CARGO. <strong>The Cargo Book: Profiles</strong>. Rust Project, 2026. <a href="https://doc.rust-lang.org/cargo/reference/profiles.html" target="_blank" rel="noopener">doc.rust-lang.org/cargo/reference/profiles.html</a></p>
+          <p class="ref-item">CLANG. <strong>Clang command line reference</strong>: code generation options. LLVM Project, 2026a. <a href="https://clang.llvm.org/docs/CommandGuide/clang.html" target="_blank" rel="noopener">clang.llvm.org/docs/CommandGuide/clang.html</a></p>
+          <p class="ref-item">CLANG. <strong>ClangIR (CIR) documentation</strong>. LLVM Project, 2026b. <a href="https://clang.llvm.org/docs/CIR/index.html" target="_blank" rel="noopener">clang.llvm.org/docs/CIR/index.html</a></p>
+          <p class="ref-item">CYTRON, R. <em>et al.</em> Efficiently computing static single assignment form and the control dependence graph. <strong>ACM Transactions on Programming Languages and Systems</strong>, v. 13, n. 4, p. 451–490, 1991. DOI: <a href="https://doi.org/10.1145/115372.115320" target="_blank" rel="noopener">10.1145/115372.115320</a></p>
+          <p class="ref-item">GCC. <strong>Optimize options</strong>: using the GNU Compiler Collection (GCC 16.2.0). Free Software Foundation, 2026a. <a href="https://gcc.gnu.org/onlinedocs/gcc-16.2.0/gcc/Optimize-Options.html" target="_blank" rel="noopener">gcc.gnu.org/onlinedocs/gcc-16.2.0/gcc/Optimize-Options.html</a></p>
+          <p class="ref-item">GCC. <strong>GIMPLE</strong>: GCC Internals. Free Software Foundation, 2026b. <a href="https://gcc.gnu.org/onlinedocs/gccint/GIMPLE.html" target="_blank" rel="noopener">gcc.gnu.org/onlinedocs/gccint/GIMPLE.html</a></p>
+          <p class="ref-item">GCC. <strong>Tree SSA</strong>: GCC Internals. Free Software Foundation, 2026c. <a href="https://gcc.gnu.org/onlinedocs/gccint/Tree-SSA.html" target="_blank" rel="noopener">gcc.gnu.org/onlinedocs/gccint/Tree-SSA.html</a></p>
+          <p class="ref-item">GCC. <strong>Passes</strong>: GCC Internals. Free Software Foundation, 2026d. <a href="https://gcc.gnu.org/onlinedocs/gccint/Passes.html" target="_blank" rel="noopener">gcc.gnu.org/onlinedocs/gccint/Passes.html</a></p>
+          <p class="ref-item">GCC. <strong>GCC 12 Release Series</strong>: changes, new features, and fixes. Free Software Foundation, 2022. <a href="https://gcc.gnu.org/gcc-12/changes.html" target="_blank" rel="noopener">gcc.gnu.org/gcc-12/changes.html</a></p>
+          <p class="ref-item">ISO/IEC. <strong>ISO/IEC 9899:2011 — Programming languages — C</strong>. Genebra: ISO, 2011. <a href="https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1570.pdf" target="_blank" rel="noopener">open-std.org/.../n1570.pdf</a></p>
+          <p class="ref-item">LLVM. <strong>LLVM Language Reference Manual</strong>. LLVM Project, 2026a. <a href="https://llvm.org/docs/LangRef.html" target="_blank" rel="noopener">llvm.org/docs/LangRef.html</a></p>
+          <p class="ref-item">LLVM. <strong>Auto-Vectorization in LLVM</strong>. LLVM Project, 2026b. <a href="https://llvm.org/docs/Vectorizers.html" target="_blank" rel="noopener">llvm.org/docs/Vectorizers.html</a></p>
+          <p class="ref-item">LLVM. <strong>Using the New Pass Manager</strong>. LLVM Project, 2026c. <a href="https://llvm.org/docs/NewPassManager.html" target="_blank" rel="noopener">llvm.org/docs/NewPassManager.html</a></p>
+          <p class="ref-item">NVD. <strong>CVE-2009-1897 Detail</strong>. National Vulnerability Database, 2026. <a href="https://nvd.nist.gov/vuln/detail/CVE-2009-1897" target="_blank" rel="noopener">nvd.nist.gov/vuln/detail/CVE-2009-1897</a></p>
+          <p class="ref-item">PERF. <strong>perf: Linux profiling with performance counters</strong>. perfwiki, 2026. <a href="https://perfwiki.github.io/main/" target="_blank" rel="noopener">perfwiki.github.io/main/</a></p>
+          <p class="ref-item">POPESCU, L.; LOPES, N. P. Exploiting undefined behavior in C/C++ programs for optimization: a study on the performance impact. <strong>Proceedings of the ACM on Programming Languages</strong>, v. 9, p. 348–371, 2025. DOI: <a href="https://doi.org/10.1145/3729260" target="_blank" rel="noopener">10.1145/3729260</a></p>
+          <p class="ref-item">PYTHON. <strong>Command line and environment</strong> — Python 3.15 documentation. Python Software Foundation, 2026a. <a href="https://docs.python.org/3/using/cmdline.html" target="_blank" rel="noopener">docs.python.org/3/using/cmdline.html</a></p>
+          <p class="ref-item">PYTHON. <strong>Execution model</strong> — Python 3.15 documentation. Python Software Foundation, 2026b. <a href="https://docs.python.org/3/reference/executionmodel.html" target="_blank" rel="noopener">docs.python.org/3/reference/executionmodel.html</a></p>
+          <p class="ref-item">RED HAT. <strong>Security flaws caused by compiler optimizations</strong>. Red Hat Blog, 16 ago. 2019. <a href="https://www.redhat.com/en/blog/security-flaws-caused-compiler-optimizations" target="_blank" rel="noopener">redhat.com/en/blog/security-flaws-caused-compiler-optimizations</a></p>
+          <p class="ref-item">RUST. <strong>The Rust Programming Language: what is ownership?</strong> Rust Project, 2026a. <a href="https://doc.rust-lang.org/book/ch04-01-what-is-ownership.html" target="_blank" rel="noopener">doc.rust-lang.org/book/ch04-01-what-is-ownership.html</a></p>
+          <p class="ref-item">RUST. <strong>The Rust Reference: behavior considered undefined</strong>. Rust Project, 2026b. <a href="https://doc.rust-lang.org/reference/behavior-considered-undefined.html" target="_blank" rel="noopener">doc.rust-lang.org/reference/behavior-considered-undefined.html</a></p>
+        </div>
+      </div>
+      <aside class="thanks-card">
+        <div class="logo-card">
+          <img src="./images/ifal-logo.png" alt="Instituto Federal de Alagoas" />
+        </div>
+        <h3>Agradecimentos</h3>
+        <p>Ao <strong>IFAL — Campus Maceió</strong>, ao curso de Sistemas de Informação, ao professor <strong>Leonardo Fernandes</strong> e aos colegas pela discussão e apoio.</p>
+        <p>Este trabalho foi construído a partir do mini artigo <strong>“Estrutura das Otimizações de Compiladores em C: como o compilador transforma seu programa (-O0 a -O3)”</strong>.</p>
+        <div class="obrigado">Obrigado<span>!</span></div>
+      </aside>
+    </div>
+  </section>
+</DeckLayout>
